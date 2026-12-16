@@ -44,12 +44,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #dbOv .th{width:100%;aspect-ratio:16/9;background:#000;border:2px solid #2a1a4a;cursor:pointer;image-rendering:auto}
 #dbOv .th.on{border-color:#ff2bd6;box-shadow:0 0 0 2px #ff2bd6}
 #dbOv .ft{border-top:2px solid #22f3ff;margin-top:8px;padding-top:4px;color:#22f3ff}
-#dbOv .k{position:absolute;z-index:2;background:rgba(11,4,32,.85);border:2px solid #ff2bd6;color:#ff2bd6;font:400 22px "VT323",monospace;min-width:64px;min-height:54px;border-radius:6px;padding:0 10px;touch-action:manipulation}
-#dbOv .esc{left:max(10px,env(safe-area-inset-left,0px));top:max(10px,env(safe-area-inset-top,0px))}
-#dbOv .ent{left:max(10px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));color:#22f3ff;border-color:#22f3ff}
-#dbOv .up{right:max(10px,env(safe-area-inset-right,0px));bottom:max(76px,calc(env(safe-area-inset-bottom,0px) + 76px))}
-#dbOv .dn{right:max(10px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px))}
-@media (hover:none){#dbOv .hint{display:none}#dbOv .crt{width:100vw;height:100svh;border-radius:0;border:0;padding:66px 12px 136px}#dbOv .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+@media (hover:none){#dbOv .hint{display:none}#dbOv .crt{width:100vw;height:100svh;border-radius:0;border:0;padding:max(14px,env(safe-area-inset-top,0px)) 12px max(14px,env(safe-area-inset-bottom,0px))}#dbOv .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 </style>
 </head>
 <body>
@@ -3436,14 +3431,12 @@ function dbShow() {
   let ov = $('dbOv');
   if (!ov) {
     ov = document.createElement('div'); ov.id = 'dbOv';
-    ov.innerHTML = `<div class="crt"><div class="hd"><span class="pth"></span><span class="hint">↑↓ mover · ENTER abrir · ESC volver</span></div><div class="ls" tabindex="-1"></div><div class="ft"></div></div>` +
-      (COARSE ? '<button class="k esc">ESC</button><button class="k ent">ENTER</button><button class="k up">▲</button><button class="k dn">▼</button>' : '');
+    ov.innerHTML = `<div class="crt"><div class="hd"><span class="pth"></span><span class="hint">↑↓ mover · ENTER abrir · ESC volver</span></div><div class="ls" tabindex="-1"></div><div class="ft"></div></div>`; // on touch screens the list is scrolled and tapped directly: no key buttons
     document.body.appendChild(ov);
     ov.addEventListener('contextmenu', e => { e.preventDefault(); dbBack(); });
     const btn = (c, f) => { const b = ov.querySelector(c); if (b) b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); f(); }); };
-    btn('.esc', dbBack); btn('.ent', dbEnter); btn('.up', () => dbMove(DB.grid ? -dbCols() : -1)); btn('.dn', () => dbMove(DB.grid ? dbCols() : 1));
   }
-  ov.style.display = 'flex'; $('dock').hidden = true; DB.open = true; DB.path = []; DB.sel = 0; dbRender();
+  ov.style.display = 'flex'; $('dock').hidden = true; DB.open = true; DB.path = []; DB.sel = COARSE ? 1 : 0; dbRender();
 }
 function dbCols() { const ls = $('dbOv') && $('dbOv').querySelector('.ls'); return ls ? Math.max(1, Math.floor((ls.clientWidth - 8) / (COARSE ? 150 : 196))) : 4; }
 function dbRender() {
@@ -3451,10 +3444,10 @@ function dbRender() {
   ov.querySelector('.pth').textContent = 'C:\\FILMINAS' + (DB.path.length ? '\\' + DB.path.map(s => s.toUpperCase().replace(/[^A-Z0-9#]+/g, '_').slice(0, 24)).join('\\') : '') + '>';
   ls.innerHTML = ''; DB.grid = !list;
   if (list) { // a directory listing
-    DB.items = (DB.path.length ? [{ n: '..', up: 1 }] : []).concat(list);
+    DB.items = (DB.path.length || COARSE ? [{ n: '..', up: 1 }] : []).concat(list); // on touch the top folder gets a '..' too, to leave the computer
     DB.items.forEach((it, i) => {
       const r = document.createElement('div'); r.className = 'row';
-      r.innerHTML = `<b>${it.up ? '◄' : '▸'}</b><span></span><i>${it.up ? 'volver' : '&lt;DIR&gt;'}</i>`; r.querySelector('span').textContent = it.up ? '..' : it.n;
+      r.innerHTML = `<b>${it.up ? '◄' : '▸'}</b><span></span><i>${it.up ? (DB.path.length ? 'volver' : 'salir') : '&lt;DIR&gt;'}</i>`; r.querySelector('span').textContent = it.up ? '..' : it.n;
       r.addEventListener('mouseenter', () => { if (!COARSE) dbSel(i); });
       r.addEventListener('click', () => { dbSel(i); dbEnter(); });
       ls.appendChild(r);
