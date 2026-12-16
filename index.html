@@ -1189,8 +1189,9 @@ async function buildRotonda() {
   const mat = wallMat(0x7464b0, TX.mosaic);
   pts.forEach((a, i) => {
     const b = pts[(i + 1) % pts.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), dd = segDoor[i];
-    const ws = wallSeg(a, b, H, mat, dd ? [{ t: len / 2, w: dd.w || DOORW, h: DOORH }] : [], { c: [0, 0], uv: [9.6, 5.4], noTop: true });
-    if (dd) { const p = ws.at(len / 2), y = typeof dd === 'number' ? dd : null, dc = { 0: C.bone, 7: C.cyan, 6: C.pur, 5: C.mag, 4: 0xb44af0, 3: C.cyan, 2: C.pur, 1: C.mag }[i]; door(p, [ws.nx, ws.nz], y ? { to: 'y' + y, label: String(y), big: true, color: dc, noFrame: true, plate: true } : Object.assign({}, dd, { color: dc, noFrame: true, plate: !dd.marq })); }
+    const dc = { 0: C.bone, 7: C.cyan, 6: C.pur, 5: C.mag, 4: 0xb44af0, 3: C.cyan, 2: C.pur, 1: C.mag }[i]; // each wall's floor neon takes its door's colour
+    const ws = wallSeg(a, b, H, mat, dd ? [{ t: len / 2, w: dd.w || DOORW, h: DOORH }] : [], { c: [0, 0], uv: [9.6, 5.4], noTop: true, base: dc });
+    if (dd) { const p = ws.at(len / 2), y = typeof dd === 'number' ? dd : null; door(p, [ws.nx, ws.nz], y ? { to: 'y' + y, label: String(y), big: true, color: dc, noFrame: true, plate: true } : Object.assign({}, dd, { color: dc, noFrame: true, plate: !dd.marq })); }
   });
   floorCeil(pts, H, { floorMat: tileFloor(), floorUV: 3.2, noCeil: true });
   // ceiling: deep coffers with the slide mosaic glowing faintly in each recess
@@ -1213,7 +1214,7 @@ async function buildRotonda() {
   const [ht] = await loadAll(['holo.jpg']);
   const proj = [];
   proj.push(tint(new THREE.CylinderGeometry(2.2, 2.5, 0.35, 24).translate(0, 0.175, 0), 0x1d0a33));
-  proj.push(tint(new THREE.TorusGeometry(2.05, 0.008, 3, 96).rotateX(Math.PI / 2).translate(0, 0.36, 0), C.mag));
+  proj.push(tint(new THREE.TorusGeometry(2.05, 0.008, 3, 96).rotateX(Math.PI / 2).translate(0, 0.36, 0), C.pur));
   neonMesh(proj); circ(0, 0, 2.7);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 1.95, 0.75, 48, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: 'varying float vY;void main(){vY=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
