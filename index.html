@@ -403,6 +403,26 @@ function wallSeg(a, b, H, mat, gaps, o = {}) {
 }
 // rectangle room: doors [{side:'N'|'S'|'E'|'W', off, w, h, ...door spec}]
 // carpet: dense fibres in one colour, a little mottled, tiling
+// the arcade's carpet: 90s family-entertainment-centre blue, with confetti dots in diagonal rows
+function arcadeCarpet() {
+  if (MATS.arcCarpet) return MATS.arcCarpet;
+  const t = canvasTex(512, 512, (g, w, h) => {
+    let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    g.fillStyle = '#302e98'; g.fillRect(0, 0, w, h);
+    const N = 16, c = w / N, COL = ['#ffe8a0', '#ff5a8a', '#ffe8a0', '#4cc47c'];
+    const dot = (x, y, col, r) => { g.fillStyle = col; for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); g.fillRect(x + dx - r * 1.6, y + dy - r * 0.35, r * 3.2, r * 0.7); g.fillRect(x + dx - r * 0.35, y + dy - r * 1.6, r * 0.7, r * 3.2); } };
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = (i + (j % 2) * 0.5) * c + (rnd() - 0.5) * 3, y = (j + 0.5) * c + (rnd() - 0.5) * 3;
+      dot(x, y, COL[(i + j) % 4], 2.6 + rnd() * 0.8);
+    }
+    // the pile: fine fibre noise over everything, a little darker in the low spots
+    const id = g.getImageData(0, 0, w, h), d = id.data;
+    for (let i = 0; i < d.length; i += 4) { const k = 0.8 + rnd() * 0.32; d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; }
+    g.putImageData(id, 0, 0);
+  }, { repeat: 1, mips: 1 });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return MATS.arcCarpet = ps1(new THREE.MeshLambertMaterial({ color: 0xffffff, map: t }));
+}
 function carpetMat(key, hex, rep = 2) {
   if (MATS[key]) return MATS[key];
   const t = canvasTex(512, 512, (g, w, h) => {
@@ -3246,9 +3266,7 @@ function hyfArcade(idx, entry, x, z, ry) {
   const sm = crtMat(stx), sw = W - 0.16;
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sw * 3 / 4), sm);
   scr.rotation.x = -sa; scr.position.set(0, 1.37, 0.155); base.add(scr);
-  // a soft pool of the marquee colour on the floor in front
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.0), basic(col, { map: TX.glow, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false }));
-  pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.012, 0.85); base.add(pool);
+  // (no glow pool on the floor: the carpet stays matte)
   const hit = new THREE.Mesh(new THREE.BoxGeometry(W, 1.2, 0.5), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(0, 1.35, 0.25); base.add(hit); S.pick.push(hit);
   const list = hyfList(entry);
   const A = { entry, list, scr, sg, stx, sm, k: -1, t0: -Math.random() * 10, vid: null, img: null, pos: new THREE.Vector3() };
@@ -3338,7 +3356,7 @@ async function buildHyf() {
   HYFV.arcs = [];
   scene.background = new THREE.Color(0x05010b); scene.fog = new THREE.Fog(0x05010b, 14, 60);
   const W = 8, D = 11, H = 3.5, hw = W / 2, hd = D / 2;
-  rectRoom(W, D, H, [{ side: 'S', off: 0, to: HYF_SOLO ? 'hyf' : 'y2025', color: C.pur, h: 2.9 }], { wall: 0x4a3a80, base: C.cyan, top: C.mag, noTop: true, noCeil: true, floorMat: tileFloor(), floorUV: 3.2 });
+  rectRoom(W, D, H, [{ side: 'S', off: 0, to: HYF_SOLO ? 'hyf' : 'y2025', color: C.pur, h: 2.9 }], { wall: 0x4a3a80, base: C.cyan, top: C.mag, noTop: true, noCeil: true, floorMat: arcadeCarpet(), floorUV: 2.4 });
   glassRoof(W, D, H);
   for (const sg of rectSegs(W, D, [])) { const ry = Math.atan2(sg.n[0], sg.n[1]); tube(sg.len, C.mag, sg.a[0] + sg.u[0] * sg.len / 2 + sg.n[0] * 0.05, H - 0.28, sg.a[1] + sg.u[1] * sg.len / 2 + sg.n[1] * 0.05, ry, 0.5); }
   add(new THREE.HemisphereLight(0x5a3cff, 0x05010c, 0.16));
