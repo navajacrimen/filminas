@@ -1890,7 +1890,7 @@ async function buildYear(room) {
       list.forEach((it, j) => {
         const r = Math.floor(j / g.m), inRow = Math.min(g.m, list.length - r * g.m), c = j % g.m;
         const cw = sideW / g.m, x = side * (xIn + sideW / 2 + (c - (inRow - 1) / 2) * cw), z = zA + span / g.rows * (r + 0.5);
-        if (it.arc) arcade(room, side * (xIn + 0.55), z, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+        if (it.arc) arcade(room, x, z, side > 0 ? -Math.PI / 2 : Math.PI / 2);
         else if (it.tl) timelineStand(room, it.tl, x, z, it.color, it.ci);
         else tower(room, it.ci, x, z, it.type, it.color, maxR);
       });
