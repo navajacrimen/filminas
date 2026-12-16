@@ -756,11 +756,11 @@ function slideBack(m, room, ci, fi, parent) {
   b.position.set(m.position.x - n[0] * 0.035, m.position.y, m.position.z - n[1] * 0.035); b.rotation.y = m.rotation.y + Math.PI; add(b, parent);
 }
 function towerR(ci, type) { const nmax = Math.max(...tierCounts(COLS[ci].k)), tv = type === 'tv'; return Math.min(TRMAX, Math.max(tv ? 1.05 : 0.8, nmax * (tv ? 1.3 : TW + 0.22) / (2 * Math.PI))); }
-function tower(room, ci, cx, cz, type, color) {
+function tower(room, ci, cx, cz, type, color, maxR = 99) {
   const k = COLS[ci].k, counts = tierCounts(k), nmax = Math.max(...counts);
   const tv = type === 'tv', unit = tv ? 1.3 : TW + 0.22;
   const r = Math.max(tv ? 1.05 : 0.8, nmax * unit / (2 * Math.PI));
-  const base = new THREE.Group(); base.position.set(cx, 0, cz); add(base); const TS = Math.min(1, TRMAX / r); base.scale.setScalar(TS);
+  const base = new THREE.Group(); base.position.set(cx, 0, cz); add(base); const TS = Math.min(1, TRMAX / r, maxR / (r + 0.65)); base.scale.setScalar(TS);
   const solid = [], neonG = [], spin = [], tvq = [];
   const plat = new THREE.CylinderGeometry(r + 0.55, r + 0.65, 0.25, 24); plat.translate(0, 0.125, 0); solid.push(tint(plat, 0x1d0a33));
   const ring = new THREE.TorusGeometry(r + 0.6, 0.012, 3, 64); ring.rotateX(Math.PI / 2); ring.translate(0, 0.26, 0); neonG.push(tint(ring, color));
@@ -1850,24 +1850,38 @@ async function buildYear(room) {
   // towers in the atrium, rows centred so nothing is left loose
   const zA = zs1 + 0.3, zB = az1 - 0.3, zc = (zA + zB) / 2;
   let spots;
-  if (VX) { // a clear aisle from the door to the video at the back; towers on both sides
-    const axo = plan.ax % 2 ? plan.ax : plan.ax - 1, mid = (axo - 1) / 2, n = instCols.length + AX + (TL_EXTRA[room.year] ? 1 : 0), rowsN = Math.max(1, Math.ceil(n / (axo - 1)));
-    const xs = Math.min(cs, (ax1 - ax0) / axo), dz = Math.min(cs, (zB - zA) / rowsN), zr = r => zc + (r - (rowsN - 1) / 2) * dz;
-    videoTV(room, 0, zr(0));
-    spots = [];
-    for (let r = 0; r < rowsN; r++) for (let c = 0; c < axo; c++) if (c !== mid) spots.push([(c - mid) * xs, zr(r)]);
-    spots = spots.slice(0, n);
-    if (AX) { // the arcade cabinet: front row, right of the aisle, turned to face it
-      let bi = -1; spots.forEach((p, i) => { if (p[0] > 0 && (bi < 0 || p[1] > spots[bi][1] + 0.01 || (Math.abs(p[1] - spots[bi][1]) < 0.01 && p[0] < spots[bi][0]))) bi = i; });
-      const [ax_, az_] = spots.splice(bi, 1)[0]; arcade(room, ax_ - xs * 0.25, az_, -Math.PI / 2);
+  if (VX) { // a clear aisle from the door to the video at the back; the rest in two even columns, one each side
+    const axo = plan.ax % 2 ? plan.ax : plan.ax - 1, nOld = instCols.length + AX + (TL_EXTRA[room.year] ? 1 : 0), rowsOld = Math.max(1, Math.ceil(nOld / (axo - 1)));
+    const dzOld = Math.min(cs, (zB - zA) / rowsOld), zTV = zc - (rowsOld - 1) / 2 * dzOld;
+    videoTV(room, 0, zTV);
+    // what goes on the floor: the towers, the timeline drum, and in 2026 the arcade cabinet
+    const items = instCols.map((ci, i) => ({ ci, tl: TIMELINES[COLS[ci].n], type: types[i % 3], color: CYCLE[i % 3] }));
+    if (TL_EXTRA[room.year]) items.push({ tl: TL_EXTRA[room.year], color: C.cyan });
+    if (AX) items.push({ arc: 1 });
+    const left = [], right = []; items.forEach((it, i) => (i % 2 ? right : left).push(it));
+    const TVR = 2.0, PASS = 1.7, span = zB - zA, xIn = TVR + PASS, sideW = ax1 - xIn;
+    // each side is a small grid: as many rows as fit at a good tower size, extra columns only when needed
+    const R0 = 2.3, cell = 2 * R0 + PASS, grid = k => { const rowsFit = Math.max(1, Math.floor((span + PASS) / cell)), m = Math.min(Math.max(1, Math.floor((sideW + PASS) / cell)), Math.ceil(k / rowsFit)); return { m, rows: Math.ceil(k / m) }; };
+    const gL = grid(left.length), gR = grid(right.length);
+    const capFor = g => Math.min(sideW / g.m / 2 - PASS / 2, span / g.rows / 2 - PASS / 2);
+    const maxR = Math.max(1.0, Math.min(capFor(gL), capFor(gR), R0 + 0.65)); // one size cap for the whole room
+    for (const [side, list, g] of [[-1, left, gL], [1, right, gR]]) {
+      list.forEach((it, j) => {
+        const r = Math.floor(j / g.m), inRow = Math.min(g.m, list.length - r * g.m), c = j % g.m;
+        const cw = sideW / g.m, x = side * (xIn + sideW / 2 + (c - (inRow - 1) / 2) * cw), z = zA + span / g.rows * (r + 0.5);
+        if (it.arc) arcade(room, side * (xIn + 0.55), z, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+        else if (it.tl) timelineStand(room, it.tl, x, z, it.color, it.ci);
+        else tower(room, it.ci, x, z, it.type, it.color, maxR);
+      });
     }
+    spots = null;
   } else {
     const n = instCols.length + (TL_EXTRA[room.year] ? 1 : 0), rowsN = Math.ceil(n / plan.ax), rc = Array.from({ length: rowsN }, (_, r) => Math.floor(n / rowsN) + (r < n % rowsN ? 1 : 0)), per = rc[0];
     const xs = Math.min(cs, (ax1 - ax0) / per), dz = Math.min(cs, (zB - zA) / rowsN);
     spots = Array.from({ length: n }, (_, i) => { let r = 0, c = i; while (c >= rc[r]) { c -= rc[r]; r++; } return [(c - (rc[r] - 1) / 2) * xs, zc + (r - (rowsN - 1) / 2) * dz]; });
+    instCols.forEach((ci, i) => { const tl = TIMELINES[COLS[ci].n]; if (tl) timelineStand(room, tl, spots[i][0], spots[i][1], CYCLE[i % 3], ci); else tower(room, ci, spots[i][0], spots[i][1], types[i % 3], CYCLE[i % 3]); });
+    if (TL_EXTRA[room.year]) timelineStand(room, TL_EXTRA[room.year], spots[instCols.length][0], spots[instCols.length][1], C.cyan);
   }
-  instCols.forEach((ci, i) => { const tl = TIMELINES[COLS[ci].n]; if (tl) timelineStand(room, tl, spots[i][0], spots[i][1], CYCLE[i % 3], ci); else tower(room, ci, spots[i][0], spots[i][1], types[i % 3], CYCLE[i % 3]); });
-  if (TL_EXTRA[room.year]) timelineStand(room, TL_EXTRA[room.year], spots[instCols.length][0], spots[instCols.length][1], C.cyan);
   S.room = room;
   return { spawn: [0, hd - 1.6, 0] };
 }
