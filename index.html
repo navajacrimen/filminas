@@ -3441,7 +3441,7 @@ function initSound() {
 function soundFor(id) {
   if (!SND.ctx) return;
   const c = SND.ctx, t = c.currentTime, inside = SND.inside = id !== 'hall';
-  SND.amb.gain.setTargetAtTime(inside ? 0 : 0.0112, t, 0.9);
+  SND.amb.gain.setTargetAtTime(inside ? 0 : 0.0078, t, 0.9);
   SND.songG.gain.setTargetAtTime(inside && SND.music ? 0.12 : 0, t, inside ? 0.6 : 0.9);
   clearTimeout(SND.stopT);
   if (inside && SND.music) { if (SND.song.paused) { const p = SND.song.play(); if (p && p.catch) p.catch(() => {}); } }
@@ -4201,7 +4201,7 @@ addEventListener('resize', resize);
       $('intro').hidden = true; $('hud').hidden = false; $('dock').hidden = false;
       $('cross').hidden = false; if (COARSE) J.hidden = false;
       const h = location.hash.slice(1);
-      await go(h && validId(h) ? h : 'hall', null);
+      await go('hall', null); // a reload always starts at the entrance
       if (!COARSE) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     };
     requestAnimationFrame(tick);
