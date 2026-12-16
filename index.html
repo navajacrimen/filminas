@@ -629,13 +629,15 @@ function door(c, n, d) {
         const qn = P2(0, -0.07), nm = signMesh(cw / PX, chh / PX, (g, W, H) => { const k = W / cw; g.save(); g.scale(k, k); const s2 = fitFont(g, d.label, font, fs, 1e9); g.font = `400 ${s2}px ${FF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; // one crisp regular-weight tube with a short halo, so it reads
           g.fillStyle = '#ffffff'; g.shadowColor = '#ffffff'; g.shadowBlur = s2 * 0.16; g.fillText(d.label, cw / 2, chh / 2); g.shadowBlur = 0; g.fillText(d.label, cw / 2, chh / 2); g.restore(); }, qn[0], yc, qn[2], ry, Math.min(2048, Math.ceil(cw / 64) * 64));
         nm.material.blending = THREE.AdditiveBlending;
-        // every time it goes dark it comes back in the next colour; letters run purple, cyan, magenta and the frame the other way round, so they only match on purple
+        // letters and frame take opposite colours (cyan/magenta); both purple only in the flash between
         const PAL = [C.pur, C.cyan, C.mag].map(c => new THREE.Color(c)), tint = k => { nm.material.color.copy(PAL[k]); plateM.material.color.copy(PAL[(3 - k) % 3]); glw.material.color.copy(PAL[(3 - k) % 3]); };
-        let nx = 0, on = 1, ci = 0; tint(0);
+        // it settles on cyan letters with a magenta frame, or the reverse; purple is only a flash on the way from one to the other
+        let nx = 0, on = 1, ci = 1, ph = 0; tint(1);
         S.anim.push(t => {
           if (t > nx) {
-            if (on) { on = 0; nx = t + 0.08 + Math.random() * 0.14; }
-            else { on = 1; ci = (ci + 1) % 3; tint(ci); nx = t + (Math.random() < 0.15 ? 0.12 : 1.0 + Math.random() * 1.2); }
+            if (ph === 0) { on = 0; ph = 1; nx = t + 0.08 + Math.random() * 0.12; }
+            else if (ph === 1) { on = 1; ph = 2; tint(0); nx = t + 0.05 + Math.random() * 0.03; }
+            else { ph = 0; ci = ci === 1 ? 2 : 1; tint(ci); nx = t + (Math.random() < 0.15 ? 0.12 : 1.0 + Math.random() * 1.2); }
           }
           nm.material.opacity = on ? 1 : 0.06; plateM.material.opacity = on ? 1 : 0.4; glw.material.opacity = on ? 0.3 : 0;
         });
