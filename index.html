@@ -725,7 +725,7 @@ function timelineStand(room, url, cx, cz, color, ci) {
     g2.drawImage(img, 0, 0, cv2.width, cv2.height);
     const tx = new THREE.CanvasTexture(cv2); tx.anisotropy = MAXANI; mat.map = tx; mat.color.setHex(0xd8d4e4); mat.needsUpdate = true;
   }; img.src = url;
-  S.anim.push((t, dt) => { drum.rotation.y += dt * 0.12; });
+  S.anim.push((t, dt) => { drum.rotation.y -= dt * 0.12; }); // turns so the timeline runs past you right to left, start to end
   circ(cx, cz, R + 0.6);
   if (ci != null) recCenter(ci, cx, cz);
 }
