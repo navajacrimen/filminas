@@ -4199,10 +4199,13 @@ async function buildTeatro() {
     const pp = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: pt, color: 0xc8c0c0 })); setUV(pp.geometry, 1280 / 1968, 688 / 1968 + 1280 / 1968, 1 - 800 / 1280, 1); pp.position.set(0, ph / 2, 0.002); tg.add(pp);
     circ(px, pz, 0.45);
   }
-  // a single spot falling straight down on the microphone
+  // the stage has its own ceiling where the curtain ends, and a wall above the curtain up to the hall's ceiling
+  box(W, H - cTop + 0.1, 0.12, wallMat(0x3a1640), 0, (cTop + H) / 2, SZ - 0.62);
+  { const sc = new THREE.Mesh(new THREE.PlaneGeometry(W, SZ - 0.5 + hd).rotateX(Math.PI / 2), lam('stceil', { color: 0x0c0610 })); sc.position.set(0, cTop, (SZ - 0.5 - hd) / 2); add(sc); }
+  // a single spot falling straight down on the microphone, hung from the stage ceiling
   {
-    const mz = SZ - 1.6, MX = -1.85, sp = new THREE.SpotLight(0xfff0dc, 4.5, 14, 0.2, 0.45, 1.2); sp.position.set(MX, H - 0.2, mz); sp.target.position.set(MX, stH, mz); add(sp); add(sp.target);
-    const ch = H - 0.2 - stH, cone = new THREE.CylinderGeometry(0.08, 1.05, ch, 24, 1, true).translate(MX, stH + ch / 2, mz);
+    const mz = SZ - 1.6, MX = -1.85, sp = new THREE.SpotLight(0xfff0dc, 4.5, 14, 0.2, 0.45, 1.2); sp.position.set(MX, cTop - 0.05, mz); sp.target.position.set(MX, stH, mz); add(sp); add(sp.target);
+    const ch = cTop - 0.05 - stH, cone = new THREE.CylinderGeometry(0.08, 1.0, ch, 24, 1, true).translate(MX, stH + ch / 2, mz);
     const cm2 = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: 'varying float vY;varying vec3 vN,vV;void main(){vY=uv.y;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
       fragmentShader: 'varying float vY;varying vec3 vN,vV;void main(){float e=abs(dot(normalize(vN),normalize(vV)));e=e*e;gl_FragColor=vec4(vec3(1.,.94,.84)*e*(.05+.07*vY),1.);}' });
