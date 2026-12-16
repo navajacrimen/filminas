@@ -82,6 +82,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #hud b{display:block;font:italic 700 22px var(--cs);color:var(--mag);text-shadow:0 0 10px var(--mag),0 2px 0 #000}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;z-index:4;pointer-events:none;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
 #cross.m{background:var(--mag);box-shadow:0 0 6px var(--mag)}
+html.coarse #cross{display:none!important}
 #hint{position:fixed;left:50%;bottom:max(70px,calc(env(safe-area-inset-bottom) + 70px));transform:translateX(-50%);z-index:5;pointer-events:none;color:var(--cyan);font:700 16px var(--cs);text-shadow:0 0 6px #000,0 0 2px #000;white-space:nowrap}
 #dock{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #help{font:12px/1.6 var(--cs);color:var(--pur);text-align:center;text-shadow:0 0 3px #000;background:#12051fcc;border:1px solid #5a2a8a;border-radius:6px;padding:6px 9px}
@@ -163,6 +164,7 @@ const C = { mag: 0xff2bd6, cyan: 0x22f3ff, pur: 0x9b4dff, deep: 0x12051f, gold: 
 const HEX = { [C.mag]: '#ff2bd6', [C.cyan]: '#22f3ff', [C.pur]: '#b47bff', [C.gold]: '#b47bff', [C.bone]: '#e8dfcc' };
 const CYCLE = [C.mag, C.cyan, C.pur];
 const COARSE = matchMedia('(pointer:coarse)').matches;
+if (COARSE) document.documentElement.classList.add('coarse'); // fingers tap where they look: no centre dot on touch screens
 let DATA, COLS, ROOMS;
 
 // ---------- renderer + retro post pass ----------
