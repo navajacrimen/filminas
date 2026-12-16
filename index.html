@@ -3248,7 +3248,7 @@ function hyfPlasma(x, y, z) {
   });
 }
 // a 90s shopping-mall ashtray bin: brushed steel drum, sand on top, full of butts and ash
-function hyfAshtray(x, z) {
+function hyfAshtray(x, z, neonC) {
   const g = new THREE.Group(); g.position.set(x, 0, z); add(g);
   const steel = lam('ashSteel', { color: 0x8a8a96, map: canvasTex(64, 256, (c, w, h) => { for (let y = 0; y < h; y++) { const v = 150 + Math.random() * 40; c.fillStyle = `rgb(${v},${v},${v + 8})`; c.fillRect(0, y, w, 1); } }) });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.17, 0.66, 24, 1, true), steel); body.position.y = 0.33; g.add(body);
@@ -3273,6 +3273,7 @@ function hyfAshtray(x, z) {
   }
   g.add(new THREE.Mesh(mergeGeos(filt), lam('ashFilt', { color: 0xc98a4a })));
   g.add(new THREE.Mesh(mergeGeos(paper), lam('ashPaper', { color: 0xd8d4cc })));
+  const nr = new THREE.Mesh(new THREE.TorusGeometry(0.193, 0.008, 6, 40), basic(neonC)); nr.rotation.x = Math.PI / 2; nr.position.y = 0.685; g.add(nr); // one neon ring round the rim
   circ(x, z, 0.3);
 }
 async function buildHyf() {
@@ -3293,7 +3294,7 @@ async function buildHyf() {
   HYF.forEach((e, i) => { const s = spots[i]; if (s) hyfArcade(i, e, s[0], s[1], s[2]); });
   // a 48" plasma on the back wall, waiting for its video (for now it shows the room's slides)
   hyfPlasma(0, 1.75, -hd + 0.04);
-  hyfAshtray(2.1, hd - 0.75);
+  hyfAshtray(-hw + 0.32, hd - 0.34, C.mag); hyfAshtray(hw - 0.32, hd - 0.34, C.cyan); // one in each front corner, beside the first cabinets
   S.anim.push(hyfTick);
   return { spawn: [0, hd - 0.7, 0] };
 }
