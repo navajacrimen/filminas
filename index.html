@@ -2021,6 +2021,8 @@ async function buildEEC(room) {
     for (let j = p.length - 1; j > 0; j--) { const r = Math.floor(rnd() * (j + 1)); [p[j], p[r]] = [p[r], p[j]]; }
     order.push(...p);
   });
+  // then all mixed up, every genre with every other, a fresh mess on each visit, for people to sort themselves
+  for (let j = order.length - 1; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); [order[j], order[r]] = [order[r], order[j]]; }
   const caseGeo = new THREE.BoxGeometry(TW2, TH2, 0.06), coverGeo = new THREE.PlaneGeometry(TW2 - 0.02, TH2 - 0.02);
   EEC.cases = add(new THREE.InstancedMesh(caseGeo, lam('vhs', { color: 0x120c1c }), N));
   EEC.covers = eps.map((ci, i) => {
