@@ -421,7 +421,7 @@ function arcadeCarpet() {
     g.putImageData(id, 0, 0);
   }, { repeat: 1, mips: 1 });
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return MATS.arcCarpet = ps1(new THREE.MeshLambertMaterial({ color: 0xffffff, map: t }));
+  return MATS.arcCarpet = ps1(new THREE.MeshLambertMaterial({ color: 0xcccccc, map: t })); // 20% dimmer than white
 }
 function carpetMat(key, hex, rep = 2) {
   if (MATS[key]) return MATS[key];
