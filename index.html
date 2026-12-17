@@ -1756,7 +1756,7 @@ function videoTV(room, cx, cz, o = {}) {
   osd.position.set(scx + sw / 2 - 0.42, sy + sh / 2 - 0.3, fz + 0.12); osd.visible = false; base.add(osd);
   let osdT = 0, swT = -9;
   const loadV = c => { // channel c of this TV's list, muted, looping
-    const [nm, ar] = list[c]; mat.uniforms.crop.value = ar === 169 ? 0.75 : 1;
+    const [nm, ar] = list[c]; mat.uniforms.crop.value = ar === 169 ? 0.75 : 1; chT = performance.now() / 1000;
     vid.src = VDIR + key + '/' + nm + '.mp4'; const p = vid.play(); if (p && p.catch) p.catch(() => {});
   };
   vid.addEventListener('error', () => { if (!useV) return; useV = 0; TVV.ok = false; mat.uniforms.useV.value = 0; if (TVV.vid === vid) TVV.vid = null; });
@@ -1769,8 +1769,8 @@ function videoTV(room, cx, cz, o = {}) {
   };
   const press = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.2), new THREE.MeshBasicMaterial({ visible: false })); press.position.set(px, sy - 0.1, fz + 0.1); base.add(press); S.pick.push(press);
   press.userData = { act: () => { setChan(((useV ? TVV.ch : VID.chan) + 1) % NCH()); chBtn.position.z = fz + 0.035; setTimeout(() => { chBtn.position.z = fz + 0.06; }, 140); sfxTvBtn(); } };
-  let reelNow = reel;
-  if (useV) loadV(0);
+  let reelNow = reel, chT = 0;
+  if (useV) { TVV.ch = Math.floor(Math.random() * list.length); loadV(TVV.ch); } // each visit tunes in somewhere different
   const t0 = performance.now() / 1000;
   S.anim.push(t => {
     const now = performance.now() / 1000, T = (now - t0) % VID.len, reel = reelNow, i = Math.floor(T * VID.fps) % reel.n;
@@ -1778,6 +1778,10 @@ function videoTV(room, cx, cz, o = {}) {
     chBtnM.color.setHex(Math.floor(t * 1.5) % 2 ? C.mag : 0xff7bea);
     const u = mat.uniforms; u.time.value = t;
     const j = i % VID.per; u.cell.value.set(j % VID.cols, Math.floor(j / VID.cols), Math.floor(i / VID.per));
+    if (useV && !VID.open) { // left alone it zaps by itself: each channel stays 10 to 20 s, by its length, then static and the next
+      const d = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 15, dwell = Math.min(20, Math.max(10, d));
+      if (chT && now - chT > dwell) { setChan((TVV.ch + 1) % list.length); }
+    }
     if (useV) { const ready = vid.readyState >= 2 && !vid.seeking; u.snow.value = ready ? (now - swT < 0.3 ? 1 - (now - swT) / 0.3 : 0) : 0.9; } // static while the next channel tunes in
     else u.snow.value = reel.ready[i] ? Math.max(T < 0.25 ? 1 - T / 0.25 : 0, now - swT < 0.3 ? 1 - (now - swT) / 0.3 : 0) : 0.9; // a burst of static when the reel loops
     lt.intensity = 0.7 + Math.random() * 0.3;
@@ -3378,8 +3382,18 @@ function hyfPlasma(x, y, z) {
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, fog: false })); scr.position.z = 0.052; g.add(scr);
   const led = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.006), basic(0x22f3ff)); led.position.set(sw / 2 - 0.03, -sh / 2 - 0.012, 0.052); g.add(led);
   const all = []; HYF.forEach(e => hyfList(e).forEach(s => all.push(s[0])));
+  // the EVA video on loop, muted; click it to watch it big with sound. Where it isn't hosted, random stills as before
+  const pv = document.createElement('video'); pv.muted = true; pv.loop = true; pv.playsInline = true; pv.setAttribute('playsinline', ''); pv.preload = 'auto';
+  const vt = new THREE.VideoTexture(pv); vt.minFilter = vt.magFilter = THREE.LinearFilter; vt.generateMipmaps = false;
+  let pOn = false;
+  pv.addEventListener('playing', () => { if (pOn) return; pOn = true; scr.material.map = vt; scr.material.needsUpdate = true; });
+  pv.addEventListener('error', () => { if (TVV.vid === pv) TVV.vid = null; });
+  tvStop(); TVV.vid = pv; TVV.key = 'hyf'; TVV.list = [['eva', 169]]; TVV.ch = 0;
+  pv.src = VDIR + 'hyf/eva.mp4'; { const p = pv.play(); if (p && p.catch) p.catch(() => {}); }
+  scr.userData = { act: () => { if (pOn) openRealVideo(); } }; S.pick.push(scr);
   let k = -1, t0 = 0;
   S.anim.push(t => {
+    if (pOn) return;
     const i = Math.floor(t / 6); if (i === k) return; k = i;
     cg.fillStyle = '#000'; cg.fillRect(0, 0, 640, 360); cg.save(); cg.translate(80, 0);
     hyfStill(all[Math.floor(Math.random() * all.length)], cg, 480, 360).then(() => { cg.restore(); tex.needsUpdate = true; });
@@ -3941,7 +3955,7 @@ function pickAt(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 
 function aimed() { v2.set(0, 0); const h = hitFrom(v2); return h && (h.dist < (S.seat ? 22 : 9) || h.screen) ? h : null; }
 
 // ---------- lightbox ----------
-const LOFF = {"0":0,"1":15,"2":30,"3":54,"4":70,"5":86,"6":101,"7":116,"8":126,"9":146,"10":168,"11":181,"12":198,"13":217,"14":235,"15":246,"16":270,"17":292,"18":310,"19":330,"20":346,"21":373,"22":386,"23":403,"24":418,"25":435,"26":458,"27":471,"28":486,"29":495,"30":503,"31":510,"32":517,"33":522,"34":534,"35":540,"36":542,"37":548,"38":553,"39":558,"40":571,"41":580,"42":589,"43":597,"44":606,"45":613,"46":621,"47":630,"48":632,"49":635,"50":642,"51":650,"52":659,"53":662,"54":665,"55":669,"56":672,"57":679,"58":693,"59":703,"60":710,"61":714,"62":724,"63":732,"64":737,"65":749,"66":758,"67":764,"68":776,"69":788,"70":797,"71":818,"72":821,"73":830,"74":839,"75":848,"76":853,"77":864,"78":870,"79":886,"80":893,"81":904,"82":911,"83":921,"84":928,"85":938,"86":945,"87":953,"88":959,"89":973,"90":985,"91":992,"92":996,"93":1014,"94":1025,"95":1028,"96":1048,"97":1061,"98":1074,"99":1087,"100":1095,"101":1108,"102":1120,"103":1132,"104":1147,"105":1160,"106":1175,"107":1187,"108":1200,"109":1213,"110":1229,"111":1246,"112":1258,"113":1274,"114":1287,"115":1301,"116":1312,"117":1332,"118":1343,"119":1356,"120":1365,"121":1378,"122":1395,"123":1409,"124":1423,"125":1431,"126":1441,"127":1456,"128":1471,"129":1491,"130":1500,"131":1509,"132":1521,"133":1537,"134":1551,"135":1566,"136":1579,"194":1590};
+const LOFF = {"0":0,"1":15,"2":30,"3":54,"4":70,"5":86,"6":101,"7":116,"8":126,"9":146,"10":168,"11":181,"12":198,"13":217,"14":235,"15":246,"16":270,"17":292,"18":310,"19":330,"20":346,"21":373,"22":386,"23":403,"24":418,"25":435,"26":458,"27":471,"28":486,"29":495,"30":503,"31":510,"32":517,"33":522,"34":534,"35":540,"36":542,"37":548,"38":553,"39":558,"40":571,"41":580,"42":589,"43":597,"44":606,"45":613,"46":621,"47":630,"48":632,"49":635,"50":642,"51":650,"52":659,"53":662,"54":665,"55":669,"56":672,"57":679,"58":693,"59":703,"60":710,"61":714,"62":724,"63":732,"64":737,"65":749,"66":758,"67":764,"68":776,"69":788,"70":797,"71":818,"72":821,"73":830,"74":839,"75":848,"76":853,"77":864,"78":870,"79":886,"80":893,"81":904,"82":911,"83":921,"84":928,"85":938,"86":945,"87":953,"88":959,"89":973,"90":985,"91":992,"92":996,"93":1014,"94":1025,"95":1028,"96":1048,"97":1061,"98":1074,"99":1087,"100":1095,"101":1108,"102":1120,"103":1132,"104":1147,"105":1160,"106":1175,"107":1187,"108":1200,"109":1213,"110":1229,"111":1246,"112":1258,"113":1274,"114":1287,"115":1301,"116":1312,"117":1332,"118":1343,"119":1356,"120":1365,"121":1378,"122":1395,"123":1409,"124":1423,"125":1431,"126":1441,"127":1456,"128":1471,"129":1491,"130":1500,"131":1509,"132":1521,"133":1537,"134":1551,"135":1566,"136":1579,"194":1590,"137":1602,"138":1630,"139":1695,"140":1707,"141":1719,"142":1740,"143":1758,"144":1782,"145":1810,"146":1834,"147":1866,"148":1882,"149":1903,"150":1928,"151":1950,"152":1968,"153":1986,"154":2004,"155":2022,"156":2044,"157":2062,"158":2082,"159":2097,"160":2121,"161":2139,"162":2160,"163":2176,"164":2202,"165":2218,"166":2236,"167":2250,"168":2273,"169":2291,"170":2308,"171":2325,"172":2339,"173":2355,"174":2368,"175":2380,"176":2394,"177":2406,"178":2418,"179":2430,"180":2450,"181":2461,"182":2475,"183":2489,"184":2503,"185":2517,"186":2531,"187":2543,"188":2558,"189":2573,"190":2592,"191":2606,"192":2621,"193":2633};
 const lbc = $('lbC'), lbg = lbc.getContext('2d');
 const sheets = new Map();
 let cur = null;
