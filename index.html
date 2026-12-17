@@ -1740,7 +1740,7 @@ addEventListener('keydown', e => {
 // For now the "video" is a one-minute slideshow of random slides from the whole palace, 5 per second.
 // When real videos arrive this becomes a muted looping VideoTexture with the same CRT look.
 // the real videos: one list per TV, played by the channel button; 43 = 4:3, 169 = 16:9 (cropped to 4:3 on the TV, whole when enlarged)
-const VLIST = {"2023":[["1",43],["2",169],["6",43],["6a",169],["8",169],["9",169],["9b",169],["11",169],["17",169],["17b",169],["19",169],["22b",169],["24",169],["27",169]],"2024":[["4",43],["5",169],["5b",43],["7",43],["9",169],["10",169],["12",169],["12b",169],["16",169],["16b",169]],"2025":[["0",43],["1",43],["1b",43],["3",43],["4",43],["5",43],["6",43],["13",43],["15",43],["16",43]],"costa":[["0",43],["1",43],["4",43],["7",43],["10",43],["13",43]],"2026":[["3",169],["3b",43],["3c",43],["4",43],["4c",43],["6",43],["7",43],["1",43],["10",169],["11",169],["11b",43],["12",169],["13",43],["1b",169],["14",43],["15",43],["jmv_intro",169],["jmv_short",169]]};
+const VLIST = {"2023":[["1",43],["2",169],["6",43],["6a",169],["8",169],["9",169],["9b",169],["11",169],["17",169],["17b",169],["19",169],["22b",169],["24",169],["27",169]],"2024":[["4",43],["5",169],["5b",43],["7",43],["9",169],["10",169],["12",169],["12b",169],["16",169],["16b",169],["16c",169]],"2025":[["0",43],["1",43],["1b",43],["3",43],["4",43],["5",43],["6",43],["13",43],["15",43],["16",43]],"costa":[["0",43],["1",43],["4",43],["7",43],["10",43],["13",43]],"2026":[["3",169],["3b",43],["3c",43],["4",43],["4c",43],["6",43],["7",43],["1",43],["10",169],["11",169],["11b",43],["12",169],["13",43],["1b",169],["14",43],["15",43],["jmv_intro",169],["jmv_short",169]]};
 // phones pause muted videos that aren't on the page, so the TV and arcade videos live in a tiny, nearly invisible corner of it
 const VHOLD = document.createElement('div'); VHOLD.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1'; document.body.appendChild(VHOLD);
 function domVid(v) { v.style.cssText = 'width:2px;height:2px'; VHOLD.appendChild(v); return v; }
@@ -1890,7 +1890,7 @@ function videoTV(room, cx, cz, o = {}) {
       const d = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 15, dwell = Math.min(20, Math.max(10, d));
       if (chT && now - chT > dwell) { setChan((TVV.ch + 1) % list.length); }
     }
-    if (useV) { const ready = vid.readyState >= 2 && !vid.seeking && vid.currentTime > 0; u.useV.value = ready ? 1 : 0; u.snow.value = ready ? (now - swT < 0.3 ? 1 - (now - swT) / 0.3 : 0) : (reel.ready[i] ? 0.35 : 0.9); } // while a channel is still loading, the slides show through the static // static while the next channel tunes in
+    if (useV) { const ready = vid.readyState >= 2 && !vid.seeking && vid.currentTime > 0; u.snow.value = ready ? (now - swT < 0.3 ? 1 - (now - swT) / 0.3 : 0) : 0.9; } // static while the next channel tunes in // static while the next channel tunes in
     else u.snow.value = reel.ready[i] ? Math.max(T < 0.25 ? 1 - T / 0.25 : 0, now - swT < 0.3 ? 1 - (now - swT) / 0.3 : 0) : 0.9; // a burst of static when the reel loops
     lt.intensity = 0.7 + Math.random() * 0.3;
   });
@@ -3511,6 +3511,7 @@ function hyfPlasma(x, y, z) {
   { const bd = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.04, sh + 0.04, 0.05), lam('plasmaBody', { color: 0x0b0a10 })); bd.position.z = 0.025; g.add(bd); }
   const cvs = document.createElement('canvas'); cvs.width = 640; cvs.height = 360; const cg = cvs.getContext('2d'); cg.fillStyle = '#000'; cg.fillRect(0, 0, 640, 360);
   const tex = new THREE.CanvasTexture(cvs); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+  { const p0 = new Image(); p0.onload = () => { cg.drawImage(p0, 0, 0, 640, 360); tex.needsUpdate = true; }; p0.src = 'data:image/jpeg;base64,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'; } // the video's own first frame while it buffers
   // plasma look: faint RGB cell grid (fades out with distance so it never moirés), a touch of glow and saturation, dark glass edges and a soft reflection
   const pm = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, t: { value: 0 } }, extensions: { derivatives: true },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -3540,9 +3541,9 @@ function hyfPlasma(x, y, z) {
   domVid(pv); const vt = vidTex(pv);
   let pOn = false, pFail = false;
   pv.addEventListener('playing', () => { if (pOn) return; pOn = true; pm.uniforms.map.value = vt; });
-  pv.addEventListener('error', () => { if (!pv.getAttribute('src')) return; pFail = true; if (TVV.vid === pv) TVV.vid = null; });
+  pv.addEventListener('error', () => { const s = pv.getAttribute('src'); if (!s) return; if (s.indexOf('eva_s') >= 0) { pv.src = VDIR + 'hyf/eva.mp4'; const p = pv.play(); if (p && p.catch) p.catch(() => {}); return; } pFail = true; if (TVV.vid === pv) TVV.vid = null; });
   tvStop(); TVV.vid = pv; TVV.key = 'hyf'; TVV.list = [['eva', 169]]; TVV.ch = 0;
-  pv.src = VDIR + 'hyf/eva.mp4'; { const p = pv.play(); if (p && p.catch) p.catch(() => {}); }
+  pv.src = VDIR + 'hyf/eva_s.mp4'; /* the wall screen is pixelated anyway: a small copy starts much sooner; the big view opens the full one */ { const p = pv.play(); if (p && p.catch) p.catch(() => {}); }
   scr.userData = { act: () => { if (pOn) openRealVideo(); } }; S.pick.push(scr);
   let k = -1, t0 = 0;
   S.anim.push(t => {
@@ -4398,9 +4399,10 @@ function trumanWorld(EX, ZB, pathMat) {
   const stairs = add(new THREE.Mesh(mergeGeos(sg), stM)); stairs.visible = false;
   const dark = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, side: THREE.BackSide }); const dbox = box(DW + 0.4, DH + 0.4, 3, dark, SG * DX, TOPY + DH / 2, ZW + 1.5); dbox.visible = false;
   const doorP = new THREE.Group(); doorP.position.set(SG * DX - DW / 2, TOPY, ZW - 0.01); add(doorP); doorP.visible = false;
-  const dpm = new THREE.MeshLambertMaterial({ color: 0x9cc0ee, fog: false, side: THREE.DoubleSide, transparent: true, opacity: 0 }); const dpan = new THREE.Mesh(new THREE.PlaneGeometry(DW, DH), wallM); dpan.position.set(DW / 2, DH / 2, 0); dpan.rotation.y = Math.PI; doorP.add(dpan);
-  { const kn = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), wallM); // the knob is painted like the wall too kn.position.set(DW - 0.15, 1.05, -0.03); doorP.add(kn);
-    const ol = []; for (const [w2, h2, x2, y2] of [[DW, 0.02, DW / 2, DH], [0.02, DH, 0, DH / 2], [0.02, DH, DW, DH / 2]]) ol.push(bx(w2, h2, 0.01, x2, y2, -0.006, 0, 0x8eaad6)); doorP.add(new THREE.Mesh(mergeGeos(ol), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))); }
+  const dpm = new THREE.MeshLambertMaterial({ color: 0x9cc0ee, fog: false, side: THREE.DoubleSide, transparent: true, opacity: 0 }); const doorM = new THREE.ShaderMaterial({ uniforms: Object.assign({ uFade: { value: 0 } }, U), side: THREE.DoubleSide, fog: false, vertexShader: wallM.vertexShader, fragmentShader: 'uniform float uFade;\n' + wallM.fragmentShader.replace(/\}\s*$/, ' gl_FragColor.rgb *= 1. - uFade; }') }); /* the door: painted like the wall, and it darkens into the doorway as it swings open */ const dpan = new THREE.Mesh(new THREE.PlaneGeometry(DW, DH), doorM); dpan.position.set(DW / 2, DH / 2, 0); dpan.rotation.y = Math.PI; doorP.add(dpan);
+  const olM = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true });
+  { const kn = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), doorM); /* the knob is painted like the wall too */ kn.position.set(DW - 0.15, 1.05, -0.03); doorP.add(kn);
+    const ol = []; for (const [w2, h2, x2, y2] of [[DW, 0.02, DW / 2, DH], [0.02, DH, 0, DH / 2], [0.02, DH, DW, DH / 2]]) ol.push(bx(w2, h2, 0.01, x2, y2, -0.006, 0, 0x8eaad6)); doorP.add(new THREE.Mesh(mergeGeos(ol), olM)); }
   const doorSeg = [SG * DX - DW / 2, ZW - 0.05, SG * DX + DW / 2, ZW - 0.05];
   dpan.userData = { act: () => { if (tru.doorOpen || !tru.arrived) return; tru.doorOpen = true; dbox.visible = true; tru.door = performance.now() / 1000; const i = S.seg.indexOf(doorSeg); if (i >= 0) S.seg.splice(i, 1); sfxHolo(true); } }; S.pick.push(dpan);
   // daylight, coming up as you walk
@@ -4443,7 +4445,7 @@ function trumanWorld(EX, ZB, pathMat) {
       P.x = L.x + (0 - L.x) * e; P.z = L.z + (ZW - 0.9 - L.z) * e; P.y = L.y + (LY - L.y) * e + lift; P.yaw = L.yaw + dy * e; P.pitch = L.pitch + (0.08 - L.pitch) * e;
       if (k >= 1) tru.land = null;
     }
-    if (tru.doorOpen) { const k = Math.min(1, (t - tru.door) / 1.6); doorP.rotation.y = -k * k * (3 - 2 * k) * 1.75; }
+    if (tru.doorOpen) { const k = Math.min(1, (t - tru.door) / 1.6); doorP.rotation.y = -k * k * (3 - 2 * k) * 1.75; const f = Math.min(1, k / 0.55); doorM.uniforms.uFade.value = f * f * (3 - 2 * f); olM.opacity = 1 - f; }
     if (tru.arrived && !GAME_OVER && P.z > ZW + 0.35) gameOver();
     walkMusic(P.z > WALK.start);
   });
@@ -4643,18 +4645,21 @@ function navajaModel() {
       const so = new THREE.Mesh(new THREE.BoxGeometry(9.8, 1.6, 26.5), sole); so.position.set(0, -7.4, 3.6); ft.add(so);
       legs.push({ hip, knee });
     }
-    // the forearms hang from the elbows (the scan had them crossed): sweater sleeve with its black cuff, or bare arm under a tee
-    const sleeveM = new THREE.MeshLambertMaterial({ color: 0xa8222a }), cuffM = new THREE.MeshLambertMaterial({ color: 0x1a1216 }), skinM = new THREE.MeshLambertMaterial({ color: 0xc49c92 });
+    // the arms (the scan had them crossed): shoulder, elbow and hand, so they can swing and wave. Sweater sleeve with its black cuff, or a tee's short sleeve and bare arm
+    const sleeveM = new THREE.MeshLambertMaterial({ color: 0xa8222a }), cuffM = new THREE.MeshLambertMaterial({ color: 0x1a1216 }), skinM = new THREE.MeshLambertMaterial({ color: 0xc49c92 }), teeM = new THREE.MeshLambertMaterial({ color: 0x0c0a11 });
     const arms = [];
-    for (const [ex, ez, sd] of [[-17.6, -0.6, -1], [17.0, 0.6, 1]]) {
-      const el = new THREE.Group(); el.position.set(ex, 47, ez); body.add(el);
-      const fa = new THREE.Mesh(loft([[3, 4.2, 4.4], [-6, 4.0, 4.0], [-20, 3.1, 3.1]]), sleeveM); el.add(fa);
+    for (const sd of [-1, 1]) {
+      const sh = new THREE.Group(); sh.position.set(sd * 18.0, 67, -0.8); body.add(sh);
+      const ua = new THREE.Mesh(loft([[3, 5.6, 5.4], [-3, 5.3, 5.0], [-9, 5.0, 4.7]]), sleeveM); sh.add(ua);
+      const ub = new THREE.Mesh(loft([[-8.5, 4.9, 4.6], [-15, 4.6, 4.4], [-21, 4.2, 4.2]]), sleeveM); sh.add(ub);
+      const el = new THREE.Group(); el.position.y = -20; sh.add(el);
+      const fa = new THREE.Mesh(loft([[1.5, 4.2, 4.2], [-6, 4.0, 4.0], [-20, 3.1, 3.1]]), sleeveM); el.add(fa);
       const cf = new THREE.Mesh(loft([[-19.5, 3.3, 3.3], [-25, 3.0, 3.0]]), cuffM); el.add(cf);
       const hd2 = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), skinM); hd2.scale.set(2.2, 5.2, 1.5); hd2.position.set(sd * 0.3, -29, 0.4); hd2.rotation.y = sd * 0.25; el.add(hd2);
-      el.rotation.z = sd * 0.05; arms.push({ el, fa, cf });
+      sh.rotation.z = sd * 0.06; arms.push({ sd, sh, el, ua, ub, fa, cf });
     }
     root.traverse(m => m.layers.set(1));
-    return { root, body, legs, arms, setShirt: t => { U.uShirt.value = t; U.uMode.value = t ? 1 : 0; for (const a of arms) { a.fa.material = t ? skinM : sleeveM; a.cf.material = t ? skinM : cuffM; } } };
+    return { root, body, legs, arms, setShirt: t => { U.uShirt.value = t; U.uMode.value = t ? 1 : 0; for (const a of arms) { a.ua.material = t ? teeM : sleeveM; a.ub.material = a.fa.material = t ? skinM : sleeveM; a.cf.material = t ? skinM : cuffM; } } };
   });
 }
 async function buildCamarin() {
@@ -4727,8 +4732,12 @@ async function buildCamarin() {
         const wk = Math.min(1, sp / 1.5); ph += dt * (2 + sp * 1.6); const s = Math.sin(ph);
         NV.legs[0].hip.rotation.x = -s * 0.42 * wk; NV.legs[1].hip.rotation.x = s * 0.42 * wk;
         NV.legs[0].knee.rotation.x = Math.max(0, Math.sin(ph - 1.3)) * 0.75 * wk; NV.legs[1].knee.rotation.x = Math.max(0, -Math.sin(ph - 1.3)) * 0.75 * wk;
-        NV.arms[0].el.rotation.x = s * 0.22 * wk - 0.04; NV.arms[1].el.rotation.x = -s * 0.22 * wk - 0.04; // arms swing opposite to the legs, just a little
-        const nod = mode === 'saludar' ? Math.sin(Math.min(1, (t - wave) / 1.2) * Math.PI) * 0.07 : 0;
+        // arms swing from the shoulder opposite to the legs, elbows soft; when he greets you, one arm comes up and waves
+        const wv = mode === 'saludar' ? Math.min(1, (t - wave) / 0.4, (wave + 3.2 - t) / 0.4) : 0, we = wv * wv * (3 - 2 * wv);
+        NV.arms.forEach((a, i) => { const sw = (i ? -1 : 1) * s * 0.38 * wk;
+          a.sh.rotation.x = sw; a.sh.rotation.z = a.sd * 0.06; a.el.rotation.x = -0.1 - Math.max(0, -sw) * 0.5 - 0.06 * wk; a.el.rotation.z = 0;
+          if (i === 0 && we > 0) { a.sh.rotation.x *= 1 - we; a.sh.rotation.z = a.sd * (0.06 + 2.45 * we); a.el.rotation.x *= 1 - we; a.el.rotation.z = a.sd * we * (0.45 + 0.4 * Math.sin((t - wave) * 9)); } });
+        const nod = 0;
         NV.body.position.y = 80 * 1.75 / 180 + Math.abs(Math.cos(ph)) * 0.025 * wk + Math.sin(t * 1.6) * 0.002 * (1 - wk);
         NV.body.rotation.set(nod + 0.03 * wk, 0, Math.sin(ph) * 0.025 * wk);
       }
