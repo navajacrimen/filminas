@@ -707,8 +707,9 @@ function door(c, n, d) {
   }
   frame.length = 0; // no frames on doors (costa stream keeps its hazard posts)
   neonMesh(frame); solidMesh(solid);
-  const e0 = P2(-w / 2, 0.9), e1 = P2(w / 2, 0.9); segCol(e0[0], e0[2], e1[0], e1[2]);
-  for (const sj of [-1, 1]) { const j0 = P2(sj * w / 2, -0.05), j1 = P2(sj * w / 2, 0.9); segCol(j0[0], j0[2], j1[0], j1[2]); }
+  const BD = d.tunnel ? d.tunnel + 0.3 : 0.9; // the stop behind the portal: at the far end when there's a corridor
+  const e0 = P2(-w / 2, BD), e1 = P2(w / 2, BD); segCol(e0[0], e0[2], e1[0], e1[2]);
+  for (const sj of [-1, 1]) { const j0 = P2(sj * w / 2, -0.05), j1 = P2(sj * w / 2, BD); segCol(j0[0], j0[2], j1[0], j1[2]); }
   if (d.free) { // free-standing frame: block the sides and back
     const s0 = P2(-w / 2 - 0.2, -0.2), s1 = P2(-w / 2 - 0.2, 0.9), s2 = P2(w / 2 + 0.2, -0.2), s3 = P2(w / 2 + 0.2, 0.9);
     segCol(s0[0], s0[2], s1[0], s1[2]); segCol(s2[0], s2[2], s3[0], s3[2]);
