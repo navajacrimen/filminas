@@ -116,7 +116,7 @@ html.coarse #gsc{font-size:15px;max-height:30vh;width:min(560px,94vw)}
   const I = document.getElementById('intro'), st = I.querySelector('.stage'), im = st.querySelector('.art'), go = document.getElementById('go');
   const BOX = { pc: 'left:55.885%;top:56.667%;width:10.885%;height:17.315%', mob: 'left:67.311%;top:60.824%;width:30.757%;height:15.444%' }, AR = { pc: 1920/1080, mob: 1242/2208 };
   let cur = '';
-  const KEEP = { pc: [0.22, 0.12, 0.78, 0.78], mob: [0.06, 0.17, 0.99, 0.80] }; // logo, face and monitor always in view
+  const KEEP = { pc: [0.22, 0.12, 0.78, 0.78], mob: [0.0, 0.17, 1.0, 0.80] }; // logo, face and monitor always in view
   const fit = () => {
     const vw = innerWidth, vh = innerHeight, k = vw / vh < 0.9 ? 'mob' : 'pc', ar = AR[k], K = KEEP[k];
     if (k !== cur) { cur = k; im.src = im.dataset[k]; go.style.cssText = BOX[k]; }
@@ -1771,7 +1771,7 @@ function videoTV(room, cx, cz, o = {}) {
   const reel = videoReel(), base = new THREE.Group(); base.position.set(cx, o.y || 0, cz);
   const key = o.beach ? 'costa' : String(room.year), list = VLIST[key] || [];
   tvStop(); TVV.key = key; TVV.list = list; TVV.ch = 0;
-  const vid = document.createElement('video'); vid.muted = true; vid.loop = true; vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.preload = 'auto'; vid.crossOrigin = 'anonymous';
+  const vid = document.createElement('video'); vid.muted = true; vid.defaultMuted = true; vid.setAttribute('muted', ''); vid.loop = true; vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', ''); vid.preload = 'auto'; vid.crossOrigin = 'anonymous';
   const vtex = new THREE.VideoTexture(vid); vtex.minFilter = vtex.magFilter = THREE.LinearFilter; vtex.generateMipmaps = false;
   let useV = list.length && TVV.ok ? 1 : 0; // falls back to the slide reel wherever the videos aren't hosted
   if (useV) TVV.vid = vid; if (o.ry) base.rotation.y = o.ry; if (o.s) base.scale.setScalar(o.s); add(base);
@@ -1847,7 +1847,9 @@ function videoTV(room, cx, cz, o = {}) {
     const [nm, ar] = list[c]; mat.uniforms.crop.value = ar === 169 ? 0.75 : 1; chT = performance.now() / 1000;
     vid.src = VDIR + key + '/' + nm + '.mp4'; const p = vid.play(); if (p && p.catch) p.catch(() => {});
   };
-  vid.addEventListener('error', () => { if (!useV) return; useV = 0; TVV.ok = false; mat.uniforms.useV.value = 0; if (TVV.vid === vid) TVV.vid = null; });
+  const kick = () => { if (useV && vid.paused && vid.src) { const p = vid.play(); if (p && p.catch) p.catch(() => {}); } }; addEventListener('pointerdown', kick, { passive: true }); addEventListener('touchend', kick, { passive: true });
+  S.anim.push(() => { if (useV && vid.paused && vid.readyState >= 2 && !VID.open) kick(); });
+  vid.addEventListener('error', () => { if (!useV) return; const code = vid.error && vid.error.code; if (code && code !== 4) { setTimeout(() => { if (useV) loadV(TVV.ch); }, 1500); return; } useV = 0; TVV.ok = false; mat.uniforms.useV.value = 0; if (TVV.vid === vid) TVV.vid = null; });
   const NCH = () => useV ? list.length : VID.chans;
   const setChan = c => {
     if (useV) { TVV.ch = c; loadV(c); }
