@@ -1502,11 +1502,11 @@ function gjText(g, s, x, y, px, fill, align = 'center', stroke = '#0b0420', wt =
 }
 function gjPill(g, x, y, w, h, fill = 'rgba(11,4,32,.86)', edge = '#b47bff') { g.fillStyle = fill; g.fillRect(x, y, w, h); g.fillStyle = edge; g.fillRect(x, y, w, 2); g.fillRect(x, y + h - 2, w, 2); }
 function gjScan(g, W, H) { g.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1); const v = g.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.65); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
-function gjHud(g, W, H) {
+function gjHud(g, W, H, mid) {
   const q = G.qs[G.i];
   const ix = W * GJ_INSET;
   gjPill(g, 0, 0, W, 46); gjText(g, String(q.y), ix + 22, 24, 26, '#22f3ff', 'left');
-  gjText(g, `pregunta ${G.i + 1} de 5`, W / 2, 24, 20, '#e8e2ff');
+  if (mid) mid(); else gjText(g, `pregunta ${G.i + 1} de 5`, W / 2, 24, 20, '#e8e2ff');
   gjText(g, String(G.score).padStart(5, '0'), W - ix - 22, 24, 26, '#ff2bd6', 'right');
 }
 function gjYearCard(g, W, H, q) { const k = GJ_EXTRA[q.y]; if (k != null && G.x) gjSlide(g, G.x, k % 2, Math.floor(k / 2), W, H); }
@@ -1548,12 +1548,12 @@ function gjFrame(g, W, H) {
     gjSlide(g, G.packs[G.i], q.c, showC ? 2 : 1, W, H);
     const mark = (i, c) => { const [x, y, w, h] = gjRect(q, i, W, H); g.shadowColor = c; g.shadowBlur = 20; g.strokeStyle = c; g.lineWidth = 5; g.strokeRect(x - 3, y - 3, w + 6, h + 6); g.shadowBlur = 0; };
     if (!showC || q.r.length > 4) { if (G.pick >= 0 && G.pick !== q.ans) mark(G.pick, '#ff2bd6'); mark(q.ans, '#22f3ff'); }
-    gjHud(g, W, H);
     const ok = G.pick === q.ans, pop = Math.min(1, t * 4);
     const msg = ok ? `+${G.gain}` : G.pick < 0 ? 'tiempo!' : 'nop';
-    g.save(); g.translate(W / 2, H * 0.5); g.scale(pop, pop); g.rotate(-0.06);
-    gjText(g, msg, 0, 0, 96, ok ? '#22f3ff' : '#ff2bd6'); if (ok && G.streak > 1) gjText(g, `racha x${G.streak}`, 0, 74, 30, '#ffd36e');
-    g.restore();
+    // the result sits in the top bar, in place of "pregunta x de 5", so it never covers the picture
+    gjHud(g, W, H, () => { g.save(); g.translate(W / 2, 24); g.scale(pop, pop);
+      const st = ok && G.streak > 1; gjText(g, msg, st ? -6 : 0, 0, 34, ok ? '#22f3ff' : '#ff2bd6', st ? 'right' : 'center'); if (st) gjText(g, `racha x${G.streak}`, 8, 2, 20, '#ffd36e', 'left');
+      g.restore(); });
     gjScan(g, W, H); if (t > 0.8) gjMore(g, W, H);
     return;
   }
