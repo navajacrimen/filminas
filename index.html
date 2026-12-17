@@ -1968,7 +1968,7 @@ function openRealVideo() {
   }
   const v = ov.querySelector('video'), [nm, ar] = TVV.list[TVV.ch];
   v.style.aspectRatio = ar === 169 ? '16/9' : '4/3';
-  v.volume = 0.85; v.muted = COARSE; ov._paint(); // phones start it muted: the speaker button at the bottom turns the sound on
+  v.volume = 0.68; v.muted = COARSE; ov._paint(); // phones start it muted: the speaker button at the bottom turns the sound on
   v.src = VDIR + TVV.key + '/' + nm + '.mp4'; v.currentTime = 0;
   const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; ov._paint(); v.play().catch(() => {}); }); // if the browser refuses sound, start muted
   if (TVV.vid) TVV.vid.pause();
@@ -2489,7 +2489,7 @@ function cinemaHall() {
   };
   const trStart = () => {
     trStop(); const v = trV = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.muted = COARSE; if (COARSE) { v.defaultMuted = true; v.setAttribute('muted', ''); }
-    domVid(v); v.volume = 0.85; v.src = VDIR + (COARSE ? 'eec/trailer3_m.mp4' : 'eec/trailer3.mp4');
+    domVid(v); v.volume = 0.68; v.src = VDIR + (COARSE ? 'eec/trailer3_m.mp4' : 'eec/trailer3.mp4');
     const vtx = vidTex(v, 1); v.addEventListener('playing', () => { if (trV === v) smat.uniforms.map.value = vtx; }, { once: true }); // the screen shows the video itself
     v.addEventListener('ended', () => { if (trV === v) { trStop(); idle(); } });
     v.addEventListener('error', () => { if (trV !== v) return; if (v.getAttribute('src').indexOf('_m.mp4') >= 0) { v.src = VDIR + 'eec/trailer3.mp4'; v.play().catch(() => {}); return; } trStop(); idle(); });
