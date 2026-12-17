@@ -68,12 +68,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 #go .t,#go #prog{position:relative;z-index:1}
 #go .t{font-size:1.25em;letter-spacing:.02em}
 #go #prog{font-size:.6em;color:var(--mag);text-shadow:0 0 .4em var(--mag);min-height:1.2em}
-#go:disabled{cursor:wait}
+#go:disabled{cursor:inherit}
 #go:disabled .t{color:var(--cyan);text-shadow:0 0 .35em var(--cyan)}
 #go:not(:disabled) .t{animation:blinkE 1.6s ease-in-out infinite}
 @keyframes blinkE{0%,100%{opacity:1}50%{opacity:.72}}
 #go:not(:disabled):hover .t,#go:focus-visible .t{color:#e6d4ff}
 #go:focus-visible{outline:none}
+#intro{cursor:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAUCAYAAAC58NwRAAAAiklEQVR4Xp3STQuAIAwG4ApP3YKCzv3/HxYUdAg6BcY7UPyYc/aCl9yTE9eNZrZdQwbUtiAC63WoEYEW5IEWRUCDMlBDLJBQEZSQCDhUBSky0lTs0xJtYyIygCK8vMvznn2oopZQjAL3Z25kPHDFUosU9MVNK75tt6UV7tMJaZ+/w52ieoempHf8AErnSk6qx0d6AAAAAElFTkSuQmCC) 0 0,default;cursor:-webkit-image-set(url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAUCAYAAAC58NwRAAAAiklEQVR4Xp3STQuAIAwG4ApP3YKCzv3/HxYUdAg6BcY7UPyYc/aCl9yTE9eNZrZdQwbUtiAC63WoEYEW5IEWRUCDMlBDLJBQEZSQCDhUBSky0lTs0xJtYyIygCK8vMvznn2oopZQjAL3Z25kPHDFUosU9MVNK75tt6UV7tMJaZ+/w52ieoempHf8AErnSk6qx0d6AAAAAElFTkSuQmCC) 1x,url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAoCAYAAADkDTpVAAAAt0lEQVR4XtXWwQqAIAwG4IxO3YKC3v/phIJunYKi4Pcg1Mz8dQ2CDpL7nLFVbdPv51ORoiZ914XbgCWhCxpYxmW6Xm03XPVYt9mkOL58ApYkvyC1pJwglaS84KtEjyBWok/wVqJXECrRL5AkegW2Gx4bHiaV8gJkip7th9S7ywmQOTLEtAFJ6BSSX+Bn/jXoAuNP1tKtwHr/Vt3J6QI3m0qZxwZdED1Bh9aCLvj/BtE1QEj/Ef2IDrStdl5DN6fSAAAAAElFTkSuQmCC) 2x) 0 0,default}
+#intro #go:not(:disabled){cursor:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAVCAYAAABPPm7SAAAApElEQVR4XmNgwAK4WET+gzA2OYIApPG/9jUwJsYQJoImEgBDwABCAcpCyI9f1Q+BlXDftIPHyrc/bxhh+ggagAzQDQMZBA5EQs7EBkCGgfSxgAhszgQBmDg6GxmgRCOyBnwAWR0TyB/cN+3wasAHwC6gxBCMlEisN2AAbgC5riA7L4DCDZ4OYIAcV5DtAowwIMUVMOeD9FDsAniuQgbEFGWwHAkA05xOamv+bMAAAAAASUVORK5CYII=) 5 0,pointer;cursor:-webkit-image-set(url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAVCAYAAABPPm7SAAAApElEQVR4XmNgwAK4WET+gzA2OYIApPG/9jUwJsYQJoImEgBDwABCAcpCyI9f1Q+BlXDftIPHyrc/bxhh+ggagAzQDQMZBA5EQs7EBkCGgfSxgAhszgQBmDg6GxmgRCOyBnwAWR0TyB/cN+3wasAHwC6gxBCMlEisN2AAbgC5riA7L4DCDZ4OYIAcV5DtAowwIMUVMOeD9FDsAniuQgbEFGWwHAkA05xOamv+bMAAAAAASUVORK5CYII=) 1x,url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAqCAYAAADS4VmSAAAA3klEQVR4Xu2YTQ6CMBCFxbCSrXfwFh6eW3AHtrgy0Sh5iTQMU/KAV5P5dhB+2q/TR0t1yuRSX1+/lz6efZV56yLnLR7C4PYCPR9u7eQ9TXf/HrMm5AaiAWEgDNRMiHxgE1I+BLSBmYScfDOAlZj/b8DCMwMj5RhgqzkXmGm6sVb0Bha+97PVDNIx9s5b6A14VYyVD4tlTG8A8xFVabV0L/QG0qw+2kQ5BrzZsBdyA+bOyErIrUC+yA3QK6K1pHvKcg0clZByA9EA9w8JYHPB+qMSQyA3sLoGWNI9otzAG0OOXHXtxfSUAAAAAElFTkSuQmCC) 2x) 5 0,pointer}
 </style>
 <div id="intro"><div class="stage">
   <button id="go" disabled><span class="t">Cargando…</span><span id="prog"></span><i></i></button>
