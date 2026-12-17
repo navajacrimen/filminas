@@ -69,7 +69,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #go .t{font-size:1.25em;letter-spacing:.02em}
 #go #prog{font-size:.6em;color:var(--mag);text-shadow:0 0 .4em var(--mag);min-height:1.2em}
 #go:disabled{cursor:inherit}
-#go:disabled .t{color:#c9a2ff;text-shadow:0 0 .35em #b47bff}
+#go:disabled .t{color:var(--cyan);text-shadow:0 0 .35em var(--cyan)}
 #go:not(:disabled) .t{animation:blinkE 1.6s ease-in-out infinite}
 @keyframes blinkE{0%,100%{opacity:1}50%{opacity:.72}}
 #go:not(:disabled):hover .t,#go:focus-visible .t{color:#e6d4ff}
@@ -1072,10 +1072,10 @@ async function buildHall() {
     add(new THREE.Mesh(wuv(new THREE.BoxGeometry(0.34, 0.06, 0.34).translate(LX, 0.03, LZ)), stone));
     add(new THREE.Mesh(wuv(new THREE.CylinderGeometry(0.14, 0.1, 0.08, 20).translate(LX, 0.95, LZ), 2), stone));
     const tp = new THREE.Mesh(wuv(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 28), 1), stone); tp.position.set(LX, 1.03, LZ); tp.rotation.x = 0.18; add(tp);
-    const bM = new THREE.MeshBasicMaterial({ color: C.cyan });
+    const bM = new THREE.MeshBasicMaterial({ color: C.pur });
     const b = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.03, 20), bM); b.position.y = 0.03; tp.add(b);
     const hl = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-    const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: hl, color: C.cyan, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 })); halo.position.y = 0.017; tp.add(halo);
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: hl, color: C.pur, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 })); halo.position.y = 0.017; tp.add(halo);
     // a neat little sign: the word centred with even margins all round
     const FS = 76, mc = document.createElement('canvas').getContext('2d'); mc.font = `400 ${FS}px ${FF}`;
     const mt = mc.measureText('holis'), asc = mt.actualBoundingBoxAscent || FS * 0.72, dsc = mt.actualBoundingBoxDescent || FS * 0.05;
@@ -1092,7 +1092,7 @@ async function buildHall() {
     const hit = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(LX, 0.95, LZ); add(hit);
     hit.userData = { act: () => { b.position.y = 0.012; setTimeout(() => { b.position.y = 0.03; }, 140); holo.visible = !holo.visible; sfxHolo(holo.visible); shown = performance.now() / 1000; } }; S.pick.push(hit);
     S.anim.push(t => {
-      bM.color.setHex(Math.floor(t * 1.5) % 2 ? C.cyan : 0x9afcff);
+      bM.color.setHex(Math.floor(t * 1.5) % 2 ? C.pur : 0xd9b8ff);
       if (!holo.visible) return;
       holo.rotation.y = Math.atan2(P.x - holo.position.x, P.z - holo.position.z);
       holo.position.y = 1.5 + Math.sin(t * 1.3) * 0.02;
@@ -1214,14 +1214,6 @@ async function buildHall() {
     for (let x = -PW / 2 + 0.5; x <= PW / 2 - 0.5; x += 0.32) { const g = new THREE.BoxGeometry(0.15, 0.2, 0.3); g.translate(x, top + 2.52, ZP + 0.15); gs.push(g); }
     for (let x = -PW / 2 + 1.2; x <= PW / 2 - 1.2; x += 0.32) { const g = new THREE.BoxGeometry(0.14, 0.16, 0.2); g.translate(x, py + 0.24, zf + 0.12); gs.push(g); }
     add(new THREE.Mesh(wuv(mergeGeos(gs)), stone));
-  }
-  { // the inscription on the frieze, as on the Pantheon: barely there, carved into the stone in its own colour
-    const tx = canvasTex(2048, 256, (g, w, h) => {
-      g.clearRect(0, 0, w, h); g.font = `400 150px ${FF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = 'rgba(255,255,255,.07)'; g.fillText('laminae tenuissimae', w / 2, h / 2 + 4);
-      g.fillStyle = 'rgba(0,0,0,.26)'; g.fillText('laminae tenuissimae', w / 2, h / 2);
-    }, { mips: 1 });
-    plane(11.2, 1.4, new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }), 0, top + 1.87, ZP + 0.012, 0);
   }
   const edge = (a, b, c) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), g = new THREE.BoxGeometry(L, 0.06, 0.06); g.rotateZ(Math.atan2(dy, dx)); g.translate((a[0] + b[0]) / 2, py + (a[1] + b[1]) / 2, ZP + 0.44); nn.push(tint(g, c)); };
 
@@ -1974,7 +1966,7 @@ async function buildYear(room) {
   }
   await lowMats(room);
   // wall slides: three high, edge to edge, both floors
-  const slots = spreadSlots(plan.g.concat(plan.u), nSlots);
+  const slots = spreadSlots(plan.g.concat([2, 3, 0, 1].map(k => plan.u[k])), nSlots); // upstairs runs S, W, N, E: the year ends far from where the stair arrives
   const frames = [], recPts = new Map();
   slots.forEach((s, j) => {
     for (let r = 0; r < NR; r++) {
@@ -1996,8 +1988,9 @@ async function buildYear(room) {
     const ry = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI / 2;
     plane(len, 1.05, glass, (a[0] + b[0]) / 2, E + 0.52, (a[1] + b[1]) / 2, ry);
     edgeN.push(bx(len + 0.03, 0.03, 0.03, (a[0] + b[0]) / 2, E + 1.05, (a[1] + b[1]) / 2, ry, C.mag), bx(len, 0.03, 0.03, (a[0] + b[0]) / 2, E - 0.06, (a[1] + b[1]) / 2, ry, C.cyan));
-    S.seg1.push([a[0], a[1], b[0], b[1]]);
+    S.rails.push([a[0], a[1], b[0], b[1]]);
   };
+  S.railTop = E + 0.8; // jump high enough and you clear the glass railing, down into the atrium
   rail([ax0, az0], [ax1, az0]); rail([ax1, az0], [ax1, az1]); rail([ax1, az1], [ax0, az1]); rail([ax0, az1], [ax0, az0 + SWD]);
   edgeN.push(bx(0.03, 1.14, 0.03, ax0, E + 0.49, az0, 0, C.pur));
   // corner neon columns of the atrium
@@ -2281,12 +2274,13 @@ async function buildEEC(room) {
 // build into a group shifted along z, moving its colliders with it
 async function inSub(dz, fn) {
   const sub = new THREE.Group(); sub.position.z = dz; S.group.add(sub);
-  const prev = S.group, n = { col: S.col.length, seg: S.seg.length, circ: S.circ.length, doors: S.doors.length };
+  const prev = S.group, n = { col: S.col.length, seg: S.seg.length, circ: S.circ.length, doors: S.doors.length, ledge: S.ledge.length };
   S.group = sub;
   let out; try { out = await fn(); } finally { S.group = prev; }
   for (let i = n.col; i < S.col.length; i++) { S.col[i][2] += dz; S.col[i][3] += dz; }
   for (let i = n.seg; i < S.seg.length; i++) { S.seg[i][1] += dz; S.seg[i][3] += dz; }
   for (let i = n.circ; i < S.circ.length; i++) S.circ[i][1] += dz;
+  for (let i = n.ledge; i < S.ledge.length; i++) { S.ledge[i][2] += dz; S.ledge[i][3] += dz; }
   for (let i = n.doors; i < S.doors.length; i++) S.doors[i].c[1] += dz;
   return out;
 }
@@ -2300,7 +2294,7 @@ function cinemaHall() {
     const z0 = Math.max(-3, z), top = fy(z + RP / 2);
     steps.push(bx(W, top - FLOOR + 0.01, z + RP - z0, 0, (top + FLOOR) / 2, (z0 + z + RP) / 2, 0, 0x2a0d2e));
     if (z > -3) for (const sx of [-1, 1]) aisle.push(bx(2.4, 0.02, 0.04, sx * 6.75, top + 0.02, z + RP - 0.02, 0, C.cyan));
-    if (z > -3) aabb(-5.3, 5.3, z + 0.3, z + 1.05);
+    if (z > -3) S.ledge.push([-5.3, 5.3, z + 0.3, z + 1.05, top + 0.9]); // a row of seats: solid on foot, clearable with a jump
     if (z > -3) for (let x = -4.9; x <= 4.91; x += 0.7) seats.push(bx(0.6, 0.18, 0.5, x, top + 0.42, z + 0.6, 0, 0x8a1450), bx(0.6, 0.7, 0.12, x, top + 0.7, z + 0.92, 0, 0xa0185c), bx(0.08, 0.5, 0.5, x - 0.33, top + 0.3, z + 0.6, 0, 0x3a0a2a));
   }
   steps.push(bx(W, 0.3, hd - LZ, 0, -0.15, (hd + LZ) / 2, 0, 0x2a0d2e));
@@ -3711,7 +3705,7 @@ async function go(id, from) {
   await wait(300);
   if (S) { scene.remove(S.group); dispose(S.group); }
   tvStop(); closeVideo();
-  S = { id, group: new THREE.Group(), col: [], seg: [], seg0: [], seg1: [], circ: [], doors: [], pick: [], anim: [], recs: new Map(), room: null, floorY: null, bill: [] };
+  S = { id, group: new THREE.Group(), col: [], seg: [], seg0: [], seg1: [], circ: [], ledge: [], rails: [], railTop: 0, doors: [], pick: [], anim: [], recs: new Map(), room: null, floorY: null, bill: [] };
   P.y = 0; P.air = false; P.vy = 0;
   scene.add(S.group);
   let info;
@@ -4118,46 +4112,35 @@ async function buildInfo() {
   { const pg = []; let sd = 5; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
     for (let k = 0; k < 4; k++) { const g = new THREE.BoxGeometry(0.21, 0.0012, 0.297); g.rotateY((r() - 0.5) * 0.22); g.translate(-0.55 + (r() - 0.5) * 0.02, TY + 0.001 + k * 0.0014, cz - 0.05 + (r() - 0.5) * 0.02); pg.push(g); }
     add(new THREE.Mesh(mergeGeos(pg), lam('paper', { color: 0xe8e4dc }))); }
-  const scrC = document.createElement('canvas'); scrC.width = 256; scrC.height = 192; const sg = scrC.getContext('2d'); const scrT = new THREE.CanvasTexture(scrC);
+  // the monitor is the terminal: type on the keyboard and the counts list out under C:\> like falling code (total -> per year -> clear); the screen itself opens the database
+  const scrC = document.createElement('canvas'); scrC.width = 512; scrC.height = 384; const sg = scrC.getContext('2d'); const scrT = new THREE.CanvasTexture(scrC); scrT.minFilter = THREE.LinearFilter; scrT.generateMipmaps = false;
   const scr = plane(0.34, 0.255, new THREE.MeshBasicMaterial({ map: scrT }), 0, MY + 0.02, cz + 0.083, 0); scr.userData = { act: () => dbOpen(scr) }; S.pick.push(scr);
-  S.anim.push(t => { if ((t * 2 | 0) === scr.userData.k) return; scr.userData.k = t * 2 | 0;
-    sg.fillStyle = '#06121a'; sg.fillRect(0, 0, 256, 192); sg.fillStyle = '#22f3ff'; sg.font = `20px ${FF}`; sg.textBaseline = 'top';
-    sg.fillText('C:\\>' + ((t * 2 | 0) % 2 ? '_' : ''), 14, 14); sg.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 0; y < 192; y += 4) sg.fillRect(0, y, 256, 2); scrT.needsUpdate = true; });
-  // the counter button sits on the desk for now: total -> per year -> off, as a hologram over the computer
-  const btnM = new THREE.MeshBasicMaterial({ color: C.mag });
-  { const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.025, 24), lam('btnBase', { color: 0x1a1030 })); bb.position.set(-0.42, TY + 0.0125, cz + 0.24); add(bb); }
-  const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.025, 20), btnM); btn.position.set(-0.42, TY + 0.035, cz + 0.24); add(btn);
-  { const hl = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-    const ha = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: hl, color: C.mag, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 })); ha.position.set(-0.42, TY + 0.003, cz + 0.24); add(ha); }
-  { const hit = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(-0.42, TY + 0.06, cz + 0.24); hit.userData = { holoBtn: 1 }; add(hit); S.pick.push(hit); }
-  const PAGES = [['3262 filminas', '(2023-2026)'], ['2023 = 765', '2024 = 1074', '2025 = 827', '2026 = 596']];
-  const tc = document.createElement('canvas'); tc.width = 1024; tc.height = 640; const tg = tc.getContext('2d');
-  const ttx = new THREE.CanvasTexture(tc); ttx.minFilter = THREE.LinearFilter; ttx.generateMipmaps = false;
-  const tmM = new THREE.MeshBasicMaterial({ map: ttx, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  const tp = new THREE.Mesh(new THREE.PlaneGeometry(1024 * 0.001128, 640 * 0.001128), tmM); tp.position.set(0, 1.85, cz - 0.05); tp.visible = false; tp.renderOrder = 10; tmM.depthTest = false; add(tp);
-  const drawPage = p => {
-    tg.clearRect(0, 0, 1024, 640);
-    const L = PAGES[p], big = p === 0, lh = 104, y0 = 320 - (L.length - 1) * lh / 2, ry = (L.length * lh) / 2 + 60;
-    tg.save(); tg.translate(512, 320); tg.scale(1, ry / 470); const gr = tg.createRadialGradient(0, 0, 0, 0, 0, 470); gr.addColorStop(0, 'rgba(10,2,30,.8)'); gr.addColorStop(0.55, 'rgba(10,2,30,.55)'); gr.addColorStop(1, 'rgba(10,2,30,0)'); tg.fillStyle = gr; tg.fillRect(-512, -470, 1024, 940); tg.restore();
-    tg.textAlign = 'center'; tg.textBaseline = 'middle';
-    L.forEach((t, i) => {
-      const col = big ? (i ? '#ff2bd6' : '#22f3ff') : ['#22f3ff', '#ff2bd6', '#b47bff', '#22f3ff'][i];
-      tg.font = `400 76px ${FF}`; tg.shadowColor = col; tg.shadowBlur = 14; tg.fillStyle = col; tg.fillText(t, 512, y0 + i * lh); tg.shadowBlur = 0;
-    });
-    tg.globalCompositeOperation = 'destination-out'; tg.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < 640; y += 6) tg.fillRect(0, y, 1024, 2); tg.globalCompositeOperation = 'source-over';
-    ttx.needsUpdate = true;
+  { const hit = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.2), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(0, TY + 0.03, cz + 0.22); hit.userData = { holoBtn: 1 }; add(hit); S.pick.push(hit); }
+  const PAGES = [[['3262 filminas', '#22f3ff'], ['(2023-2026)', '#ff2bd6']], [['2023 = 765', '#22f3ff'], ['2024 = 1074', '#ff2bd6'], ['2025 = 827', '#b47bff'], ['2026 = 596', '#22f3ff']]];
+  const GLY = 'アイウエオカキクケコサシスセソ0123456789ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ';
+  let page = -1, t0 = 0, done = true, lastK = -1;
+  const draw = t => {
+    sg.fillStyle = '#06121a'; sg.fillRect(0, 0, 512, 384); sg.font = `38px ${FF}`; sg.textBaseline = 'top';
+    const cur = (t * 2 | 0) % 2 ? '_' : '', X = 24, LH = 52;
+    sg.shadowBlur = 8; sg.shadowColor = '#22f3ff'; sg.fillStyle = '#22f3ff'; sg.fillText('C:\\>' + (page < 0 ? cur : ''), X, 24);
+    if (page >= 0) {
+      let n = Math.floor((performance.now() / 1000 - t0) * 30); done = true;
+      PAGES[page].forEach(([txt, col], i) => {
+        const y = 24 + LH * (i + 1); if (n <= 0) { done = false; return; }
+        const shown = txt.slice(0, n); n -= txt.length;
+        sg.shadowColor = col; sg.fillStyle = col; sg.fillText(shown, X, y);
+        if (shown.length < txt.length) { done = false; // the next character is still raining down
+          const w = sg.measureText(shown).width;
+          for (let k = 0; k < 3; k++) { sg.globalAlpha = 1 - k * 0.32; sg.fillStyle = '#e8fff8'; sg.fillText(GLY[Math.random() * GLY.length | 0], X + w, y - k * 38); }
+          sg.globalAlpha = 1;
+        }
+      });
+      if (done) { sg.shadowColor = '#22f3ff'; sg.fillStyle = '#22f3ff'; sg.fillText('C:\\>' + cur, X, 24 + LH * (PAGES[page].length + 1)); }
+    }
+    sg.shadowBlur = 0; sg.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 0; y < 384; y += 4) sg.fillRect(0, y, 512, 2); scrT.needsUpdate = true;
   };
-  let page = -1, shown = 0;
-  S.holoBtn = () => { page = page === 1 ? -1 : page + 1; sfxHolo(page >= 0); shown = performance.now() / 1000; if (page >= 0) drawPage(page); tp.visible = page >= 0; };
-  S.anim.push(t => {
-    btnM.color.setHex(Math.floor(t * 1.5) % 2 ? C.mag : 0xff7bea);
-    if (!tp.visible) return;
-    tp.rotation.y = Math.atan2(P.x - tp.position.x, P.z - tp.position.z);
-    tp.position.y = 1.85 + Math.sin(t * 1.3) * 0.02;
-    const k = Math.min(1, (performance.now() / 1000 - shown) / 0.3);
-    tp.scale.set(1, Math.max(0.02, k), 1);
-    tmM.opacity = (k < 1 ? 0.6 : 0.88) + Math.random() * 0.12;
-  });
+  S.holoBtn = () => { page = page === 1 ? -1 : page + 1; sfxHolo(page >= 0); t0 = performance.now() / 1000; done = false; lastK = -1; };
+  S.anim.push(t => { const k = t * 2 | 0; if (done && k === lastK) return; lastK = k; draw(t); });
   // one light from straight above, and the beam you can see
   const sp = new THREE.SpotLight(0xf4eaff, 2.6, 12, 0.3, 0.55, 1.2); sp.position.set(0, H - 0.05, cz); sp.target.position.set(0, 0, cz); add(sp); add(sp.target);
   const bt = canvasTex(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.13)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { repeat: 1 });
@@ -4212,7 +4195,7 @@ async function buildTeatro() {
     const lastStep = z <= SZ + 1.5;
     for (const sx of [-1, 1]) { if (!lastStep) aisle.push(bx(0.5, 0.02, 0.04, sx * (SX + 0.9), top + 0.02, z + RP - 0.02, 0, C.cyan)); lay(sx * (AX + SX) / 2, (z0 + z + RP) / 2, SX - AX, dd - 0.05, top); }
     if (!lastStep) aisle.push(bx(AX * 2 - 0.4, 0.02, 0.04, 0, top + 0.02, z + RP - 0.02, 0, C.mag));
-    if (z > SZ + 1.5) { for (const sx of [-1, 1]) { aabb(sx > 0 ? AX : -SX - 0.2, sx > 0 ? SX + 0.2 : -AX, z + 0.3, z + 1.0);
+    if (z > SZ + 1.5) { for (const sx of [-1, 1]) { S.ledge.push([sx > 0 ? AX : -SX - 0.2, sx > 0 ? SX + 0.2 : -AX, z + 0.3, z + 1.0, top + 0.9]);
       for (let x = AX + 0.45; x <= SX; x += 0.66) seats.push(bx(0.56, 0.18, 0.48, sx * x, top + 0.42, z + 0.58, 0, 0x8a1450), bx(0.56, 0.68, 0.12, sx * x, top + 0.7, z + 0.9, 0, 0xa0185c), bx(0.07, 0.48, 0.48, sx * x - 0.31, top + 0.3, z + 0.58, 0, 0x3a0a2a)); } }
   }
   steps.push(bx(W, 0.3, hd - LZ, 0, -0.15, (hd + LZ) / 2, 0, 0x2a0d2e)); lay(0, (hd + LZ) / 2, W - 0.4, hd - LZ, 0);
@@ -4239,7 +4222,7 @@ async function buildTeatro() {
   // the front of the stage can be walked on, up a short flight of steps in the middle
   const X0 = -1.2, X1 = 1.2, SD = 0.3, SL = SD * 3, XC = (X0 + X1) / 2, SW = (X1 - X0) / 2, BK = SZ - 3, FR = SZ - 0.45;
   aabb(-4.2, 4.2, -hd, -hd + 0.75); for (const sx of [-1, 1]) segCol(sx * (pW / 2 - 1.4), SZ - 0.5, sx * hw, SZ - 0.5);
-  S.ledge = [[X1, hw, SZ - 0.05, SZ + 0.05, stH], [-hw, X0, SZ - 0.05, SZ + 0.05, stH]]; aabb(X0 - 0.15, X0, SZ, SZ + SL);
+  S.ledge.push([X1, hw, SZ - 0.05, SZ + 0.05, stH], [-hw, X0, SZ - 0.05, SZ + 0.05, stH]); aabb(X0 - 0.15, X0, SZ, SZ + SL);
   const rise = (stH - FLOOR) / 4, stp = [];
   for (let k = 1; k <= 3; k++) { const z1 = SZ + SL - (k - 1) * SD, z0 = z1 - SD; box(SW * 2, rise * k, SD, carpetMat('ccarpetS', '#1e0a20'), XC, FLOOR + rise * k / 2, (z0 + z1) / 2); edgeSt.push(bx(SW * 2, 0.02, 0.04, XC, FLOOR + rise * k + 0.01, z1 - 0.02, 0, C.cyan)); }
   solidMesh(stp);
@@ -4461,12 +4444,19 @@ $('bFs').onclick = () => { try { const p = document.fullscreenElement ? document
 // jump: just high enough to get up onto the theatre stage (1.1 m), not a hair more
 const JUMP_G = 22, JUMP_H = 1.14;
 function jump() { if (!S || S.seat || P.air || busy) return; const fy = S.floorY ? S.floorY(P.x, P.z, P.y) : 0; if (Math.abs(P.y - fy) > 0.08) return; P.air = true; P.vy = Math.sqrt(2 * JUMP_G * JUMP_H); }
-function blocked(x, z) {
+function inFixed(x, z) { // inside a tower or a solid block (only possible after dropping from the balcony)
   for (const b of S.col) if (x > b[0] - RAD && x < b[1] + RAD && z > b[2] - RAD && z < b[3] + RAD) return true;
   for (const c of S.circ) if (Math.hypot(x - c[0], z - c[1]) < c[2] + RAD) return true;
+  return false;
+}
+function blocked(x, z, skipFixed) {
+  if (!skipFixed) {
+    for (const b of S.col) if (x > b[0] - RAD && x < b[1] + RAD && z > b[2] - RAD && z < b[3] + RAD) return true;
+    for (const c of S.circ) if (Math.hypot(x - c[0], z - c[1]) < c[2] + RAD) return true;
+  }
   if (S.segH) for (const s of S.segH) { if (P.y >= s[4](x, z) - 0.3) continue; const dx = s[2] - s[0], dz = s[3] - s[1], L2 = dx * dx + dz * dz || 1; let t = ((x - s[0]) * dx + (z - s[1]) * dz) / L2; t = Math.max(0, Math.min(1, t)); if (Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) < RAD + 0.05) return true; }
   if (S.ledge) for (const b of S.ledge) if (P.y < b[4] - 0.3 && x > b[0] - RAD && x < b[1] + RAD && z > b[2] - RAD && z < b[3] + RAD && !(P.x > b[0] - RAD && P.x < b[1] + RAD && P.z > b[2] - RAD && P.z < b[3] + RAD)) return true;
-  for (const s of S.seg.concat(P.y > 2 ? S.seg1 : S.seg0)) {
+  for (const s of S.seg.concat(P.y > 2 ? S.seg1 : S.seg0, P.y > 2 && P.y < S.railTop ? S.rails : [])) {
     const dx = s[2] - s[0], dz = s[3] - s[1], L2 = dx * dx + dz * dz || 1;
     let t = ((x - s[0]) * dx + (z - s[1]) * dz) / L2; t = Math.max(0, Math.min(1, t));
     if (Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) < RAD + 0.05) return true;
@@ -4486,8 +4476,9 @@ function tick(now) {
     const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
     const sp = (keys.shift ? 12 : 5) * dt, sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
     const dx = (-sy * f + cy * s) * sp, dz = (-cy * f - sy * s) * sp;
-    if (dx && !blocked(P.x + dx, P.z)) P.x += dx;
-    if (dz && !blocked(P.x, P.z + dz)) P.z += dz;
+    const stuck = (dx || dz) && inFixed(P.x, P.z); // never trapped inside a collider after a landing
+    if (dx && !blocked(P.x + dx, P.z, stuck)) P.x += dx;
+    if (dz && !blocked(P.x, P.z + dz, stuck)) P.z += dz;
     if (l > 0.05) { P.bob += dt * (keys.shift ? 13 : 9); const st = Math.floor(P.bob / Math.PI); if (st !== P.lastStep) { P.lastStep = st; footstep(keys.shift); } }
     for (const d of S.doors) {
       const rx = P.x - d.c[0], rz = P.z - d.c[1], along = rx * d.n[1] - rz * d.n[0], dist = rx * d.n[0] + rz * d.n[1];
