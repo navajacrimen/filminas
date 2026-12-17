@@ -2251,7 +2251,7 @@ async function buildEEC(room) {
       hg.textAlign = 'center'; hg.textBaseline = 'middle'; let fs = 96; hg.font = `700 ${fs}px ${FF}`; while (hg.measureText(word).width > 700 && fs > 30) { fs -= 4; hg.font = `700 ${fs}px ${FF}`; }
       hg.shadowColor = glow; hg.shadowBlur = 24; hg.fillStyle = col; hg.fillText(word, 384, 96); hg.fillText(word, 384, 96);
       hg.shadowBlur = 0; hg.fillStyle = 'rgba(0,0,0,.3)'; for (let y = 0; y < 192; y += 5) hg.fillRect(0, y, 768, 2);
-      const ht = new THREE.CanvasTexture(hc), hm = new THREE.MeshBasicMaterial({ map: ht, transparent: true, depthWrite: false, depthTest: false, fog: false, side: THREE.DoubleSide });
+      const ht = new THREE.CanvasTexture(hc), hm = new THREE.MeshBasicMaterial({ map: ht, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }); // walls hide it
       const hp = new THREE.Mesh(new THREE.PlaneGeometry(0.93, 0.23), hm); hp.visible = false; hp.renderOrder = 10; const hy = by - bh / 2 + 0.16; // low on the banner, clear of the face
       const qz = bzc + (j ? -1 : 1) * bw * 0.375; [a, b] = onWall(x, qz, ry, 0.3); hp.position.set(a, hy, b); hp.rotation.y = ry; add(hp);
       const hit = new THREE.Mesh(new THREE.PlaneGeometry(bw * 0.25, bh), new THREE.MeshBasicMaterial({ visible: false }));
