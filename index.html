@@ -4401,7 +4401,7 @@ function gameOver() {
   GAME_OVER = true; busy = true;
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
   if (SND.ctx) SND.out.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.05);
-  const ov = document.createElement('div'); ov.id = 'gover'; ov.innerHTML = '<canvas></canvas><div class="go"><span class="a">game</span> <span class="b">over</span></div><i></i>'; document.body.appendChild(ov);
+  const ov = document.createElement('div'); ov.id = 'gover'; ov.innerHTML = '<canvas></canvas><div class="go"><span class="a">fin</span><span class="b">.</span></div><i></i>'; document.body.appendChild(ov);
   const cv2 = ov.querySelector('canvas'), g = cv2.getContext('2d'); cv2.width = 320; cv2.height = 180; const t0 = performance.now();
   if (sOk()) { const c = SND.ctx, s = c.createBufferSource(); s.buffer = SND.white; const gg = c.createGain(); gg.gain.value = 0.05; s.connect(gg); gg.connect(c.destination); s.start(); s.stop(c.currentTime + 0.32); }
   const noise = () => { const id = g.createImageData(320, 180), d = id.data; for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } g.putImageData(id, 0, 0);
