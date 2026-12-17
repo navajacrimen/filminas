@@ -2136,7 +2136,7 @@ function trailerCover() { // the season 3 trailer tape: guille and navaja in the
     g.drawImage(im, 0, 0, w, heroH);
     const f = g.createLinearGradient(0, heroH - 130, 0, heroH); f.addColorStop(0, 'rgba(10,3,18,0)'); f.addColorStop(1, '#0a0312'); g.fillStyle = f; g.fillRect(0, heroH - 130, w, 130);
     g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
-    [['tráiler', 40], ['temporada 3', 30]].forEach(([l, s], i) => { g.font = `italic 700 ${s}px ${FF}`; const y = h - foot - 92 + i * 44; g.lineWidth = 6; g.strokeStyle = 'rgba(8,2,16,.9)'; g.strokeText(l, w / 2, y, 236); g.shadowColor = '#b47bff'; g.shadowBlur = 10; g.fillStyle = '#c99cff'; g.fillText(l, w / 2, y, 236); g.shadowBlur = 0; });
+    [['trailer', 40]].forEach(([l, s], i) => { g.font = `italic 700 ${s}px ${FF}`; const y = h - foot - 10 - 42; g.lineWidth = 6; g.strokeStyle = 'rgba(8,2,16,.9)'; g.strokeText(l, w / 2, y, 236); g.shadowColor = '#b47bff'; g.shadowBlur = 10; g.fillStyle = '#c99cff'; g.fillText(l, w / 2, y, 236); g.shadowBlur = 0; });
     g.fillStyle = '#b47bff'; g.fillRect(12, h - foot + 6, w - 24, 1.5);
     g.font = `italic 700 15px ${FF}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#c99cff'; g.fillText('VHS', 16, h - foot / 2 + 3); g.textAlign = 'right'; g.fillText('S03', w - 16, h - foot / 2 + 3);
     tx.needsUpdate = true; };
@@ -2460,17 +2460,17 @@ function cinemaHall() {
   // the trailer tape: a real video, drawn onto the screen whenever it has a new frame; with sound on a computer, muted with a speaker button on a phone
   let trV = null, trMu = null;
   const trStop = () => {
+    smat.uniforms.map.value = stex;
     if (trV) { trV.pause(); trV.removeAttribute('src'); trV.load(); trV.remove(); trV = null; }
     if (trMu) { trMu.remove(); trMu = null; }
     if (SND.ctx) { SND.out.gain.setTargetAtTime(SND.on ? 1 : 0, SND.ctx.currentTime, 0.3); if (SND.songG) SND.songG.gain.setTargetAtTime(SND.music ? 0.12 : 0, SND.ctx.currentTime, 0.6); }
   };
   const trStart = () => {
     trStop(); const v = trV = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.muted = COARSE; if (COARSE) { v.defaultMuted = true; v.setAttribute('muted', ''); }
-    domVid(v); v.src = VDIR + 'eec/trailer3.mp4';
-    const draw = () => { if (trV !== v || S !== token) return; if (v.readyState >= 2) { sg.drawImage(v, 0, 0, 1280, 720); if (osd > 0) { sg.textAlign = 'left'; sg.textBaseline = 'top'; sg.font = `700 54px ${FF}`; sg.fillStyle = '#22f3ff'; sg.shadowColor = '#000'; sg.shadowBlur = 8; sg.fillText('▶ PLAY', 56, 40); sg.shadowBlur = 0; } stex.needsUpdate = true; } };
-    if (v.requestVideoFrameCallback) { const f = () => { draw(); if (trV === v) v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); } else { const f = () => { draw(); if (trV === v) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+    domVid(v); v.src = VDIR + (COARSE ? 'eec/trailer3_m.mp4' : 'eec/trailer3.mp4');
+    const vtx = vidTex(v); v.addEventListener('playing', () => { if (trV === v) smat.uniforms.map.value = vtx; }, { once: true }); // the screen shows the video itself
     v.addEventListener('ended', () => { if (trV === v) { trStop(); idle(); } });
-    v.addEventListener('error', () => { if (trV === v) { trStop(); idle(); } });
+    v.addEventListener('error', () => { if (trV !== v) return; if (v.getAttribute('src').indexOf('_m.mp4') >= 0) { v.src = VDIR + 'eec/trailer3.mp4'; v.play().catch(() => {}); return; } trStop(); idle(); });
     const p = v.play(); if (p && p.catch) p.catch(() => { if (trV !== v) return; v.muted = true; if (trMu) trMu.classList.add('off'); v.play().catch(() => {}); });
     if (SND.ctx && !v.muted) { SND.out.gain.setTargetAtTime(0.15, SND.ctx.currentTime, 0.3); if (SND.songG) SND.songG.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.3); }
     if (COARSE) { // phones: the speaker button turns the sound on
@@ -4750,11 +4750,11 @@ async function buildCamarin() {
   aabb(-1.75, 1.75, -hd, -hd + 0.65); aabb(-hw, -hw + 0.85, -1.15, 1.15); aabb(hw - 0.9, hw, -1.2, 1.2);
   { // the mirror: the room reflected, and you in it as the caricature (walks when you walk, waves when you come close)
     const mir = mirrorMesh(2.4, 1.1); mir.position.set(0, 1.6, -hd + 0.06); add(mir);
-    const pup = buildPuppet(); add(pup.root);
+    const pup = buildPuppet(); add(pup.root); pup.root.visible = false; // only shown if the scan can't load
     const shirtOn = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.56), new THREE.MeshBasicMaterial({ alphaTest: 0.5, color: 0xd6ccc2, side: THREE.DoubleSide })); shirtOn.position.set(0, 0.255, 0.014); shirtOn.visible = false; shirtOn.layers.set(1); pup.B.spine.add(shirtOn);
     const SW = SHIRTS.length - 1; let worn = SW; shirtHang[SW].visible = false; // he comes in wearing the sweater
     let NV = null; const token = S;
-    navajaModel().then(nv => { if (S !== token) return; NV = nv; add(nv.root); pup.root.visible = false; if (worn !== SW) nv.setShirt(shirtHang[worn].userData.tex); }).catch(() => {}); // if the scan can't load, the paper puppet stays
+    navajaModel().then(nv => { if (S !== token) return; NV = nv; add(nv.root); pup.root.visible = false; if (worn !== SW) nv.setShirt(shirtHang[worn].userData.tex); }).catch(() => { if (S === token) pup.root.visible = true; }); // if the scan can't load, the paper puppet stays
     S.shirtPick = i => { // wear it; the one you had goes back on its hanger
       if (i === worn) return;
       shirtHang[worn].visible = true; worn = i; shirtHang[i].visible = false; sfxHolo(true);
