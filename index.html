@@ -69,6 +69,15 @@ html.coarse .holoT img{width:min(340px,72vw)}
 #gsc.f{opacity:0}
 html.coarse #gsc{font-size:15px;max-height:30vh;width:min(560px,94vw)}
 #bGs{color:var(--mag)!important}
+
+#gover{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center;cursor:none}
+#gover canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#gover .go{font:400 clamp(44px,9vw,120px) var(--cs);letter-spacing:.04em;opacity:0;animation:goflick 3.2s steps(40) infinite}
+#gover.on .go{opacity:1}
+#gover .a{color:#22f3ff;text-shadow:0 0 .25em #22f3ff,3px 0 0 rgba(255,43,214,.55)}
+#gover .b{color:#ff2bd6;text-shadow:0 0 .25em #ff2bd6,-3px 0 0 rgba(34,243,255,.55)}
+#gover i{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 2px,transparent 2px 5px),radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.75) 100%)}
+@keyframes goflick{0%,100%{filter:brightness(1)}48%{filter:brightness(.88)}50%{filter:brightness(1.15)}52%{filter:brightness(.95)}}
 </style>
 </head>
 <body>
@@ -262,7 +271,7 @@ function ps1(m) {
 
 // ---------- scene + player ----------
 const scene = new THREE.Scene();
-const cam = new THREE.PerspectiveCamera(70, 1, 0.1, 400);
+const cam = new THREE.PerspectiveCamera(70, 1, 0.1, 420);
 cam.rotation.order = 'YXZ';
 const P = { x: 0, z: 0, yaw: 0, pitch: 0, bob: 0, y: 0 };
 window.__P = P;
@@ -1075,8 +1084,9 @@ async function buildHall() {
     const lw = canvasTex(4, 64, (g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
     for (const [x0, z0b, x1, z1b, c] of [[-EX, 0.6, -EX, ZB, C.cyan], [EX, 0.6, EX, ZB, C.mag], [-EX, ZB, EX, ZB, C.pur]]) {
       const len = Math.hypot(x1 - x0, z1b - z0b), ry = Math.atan2(x1 - x0, z1b - z0b) + Math.PI / 2, mx = (x0 + x1) / 2, mz = (z0b + z1b) / 2;
-      segCol(x0, z0b, x1, z1b);
+      if (!(MUSEO_ENTERED && z0b === ZB && z1b === ZB)) segCol(x0, z0b, x1, z1b);
     }
+    S.truArgs = [EX, ZB, pm];
     // a soft glow pooled under the player while on the path
     const pool = new THREE.PointLight(C.mag, 0, 6, 1.6); add(pool);
     const PALC = [new THREE.Color(C.cyan), new THREE.Color(C.mag), new THREE.Color(C.pur)], pc = new THREE.Color();
@@ -1275,6 +1285,7 @@ async function buildHall() {
   { const l = new THREE.PointLight(0xa8a0d0, 0.7, 40, 1.2); l.position.set(0, 9, 12); add(l); }
   // the dark is a wall too
   segCol(-PX, ZC - 1, -PX, 0.6); segCol(PX, ZC - 1, PX, 0.6);
+  if (MUSEO_ENTERED) trumanWorld(...S.truArgs);
   return { spawn: [0, 33.2, 0] };
 }
 const YEARS = [2023, 2024, 2025, 2026];
@@ -3737,7 +3748,7 @@ function dispose(o) {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function go(id, from) {
-  if (busy) return; busy = true;
+  if (busy || GAME_OVER) return; busy = true; if (id !== 'hall') MUSEO_ENTERED = true;
   { let to = id; if (/^(cine|sala)20\d\d$/.test(to)) to = 'cine'; guionLeave(S && S.id, to); }
   if (from) doorStatic();
   if (/^(cine|sala)20\d\d$/.test(id)) id = 'cine';
@@ -4214,6 +4225,139 @@ function mirrorMesh(w, h) { // a planar reflector (the classic virtual-camera tr
   };
   return m;
 }
+// ---------- the way out (after The Truman Show): once you've been inside, the path also runs the other way ----------
+let MUSEO_ENTERED = false, GAME_OVER = false; window.__truEnter = () => { MUSEO_ENTERED = true; };
+const TRU = { Z0: 36, ZP0: 236, ZP1: 300, ZW: 560, WY: -1.2 };
+const SKY_GLSL = `
+uniform float uDay, uT; uniform vec3 uMus;
+float th(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float tvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(th(i), th(i + vec2(1., 0.)), f.x), mix(th(i + vec2(0., 1.)), th(i + vec2(1., 1.)), f.x), f.y); }
+float tfbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * tvn(p); p *= 2.03; a *= .5; } return s; }
+vec3 skyBase(vec3 d){
+  float y = max(d.y, 0.);
+  vec3 c = mix(vec3(.8, .86, .96), vec3(.33, .54, .9), pow(y, .55));
+  vec2 q = d.xz / (y + .12) * 1.3 + vec2(uT * .004, 0.);
+  float cl = smoothstep(.52, .86, tfbm(q));
+  return mix(c, vec3(.98, .96, .97), cl * smoothstep(0., .06, y) * .85);
+}
+vec3 skyc(vec3 d, vec3 eye){
+  vec3 c = skyBase(d);
+  vec2 hd = normalize(d.xz + 1e-5); float back = smoothstep(.15, .9, -hd.y) * (1. - smoothstep(-.05, .45, d.y)); // toward the museum: the dark
+  c = mix(c, vec3(0.), back * .95);
+  vec3 md = normalize(uMus - eye); float a = acos(clamp(dot(d, md), -1., 1.)); c += vec3(.62, .38, 1.) * exp(-a * a * 9000.) * 1.6; // and its violet spark
+  if (d.y < 0.) c = mix(c, vec3(.2, .3, .45), .35);
+  return c * uDay;
+}`;
+function trumanWorld(EX, ZB, pathMat) {
+  const { Z0, ZP0, ZP1, ZW, WY } = TRU, tru = S.tru = { u: 0, ride: null, door: 0, doorOpen: false };
+  const U = { uDay: { value: 0 }, uT: { value: 0 }, uMus: { value: new THREE.Vector3(0, 6, -6) } };
+  // the path carries on into the dark, on a low causeway, and turns into a wooden pier
+  const ext = new THREE.Mesh(new THREE.PlaneGeometry(EX * 2, ZP0 - ZB + 2).rotateX(-Math.PI / 2), pathMat); ext.position.set(0, 0.02, (ZB + ZP0) / 2 - 1); ext.frustumCulled = false; add(ext);
+  const cw = ps1(new THREE.MeshLambertMaterial({ color: 0x241e36 }));
+  box(EX * 2 + 0.3, 3, ZP0 - 55, cw, 0, -1.52, (55 + ZP0) / 2);
+  segCol(-EX, ZB, -EX, ZP0); segCol(EX, ZB, EX, ZP0);
+  // the pier: weathered planks, white rails, piles into the water
+  const PW = 1.8;
+  const wood = canvasTex(256, 512, (g, w, h) => { for (let x = 0; x < w; x += 32) { const v = 120 + Math.random() * 40; g.fillStyle = `rgb(${v},${v * .78 | 0},${v * .6 | 0})`; g.fillRect(x, 0, 32, h); g.fillStyle = 'rgba(40,24,14,.7)'; g.fillRect(x, 0, 2, h); for (let k = 0; k < 30; k++) { g.fillStyle = `rgba(60,40,25,${Math.random() * .25})`; g.fillRect(x + 3 + Math.random() * 26, Math.random() * h, 1, 20 + Math.random() * 60); } } for (let y = 0; y < h; y += 128 + (Math.random() * 64 | 0)) { g.fillStyle = 'rgba(30,18,10,.6)'; g.fillRect(0, y, w, 2); } }, { repeat: 1, mips: 1 });
+  wood.repeat.set(1, (ZP1 - ZP0) / 4);
+  const deck = new THREE.Mesh(new THREE.PlaneGeometry(PW * 2, ZP1 - ZP0).rotateX(-Math.PI / 2), ps1(new THREE.MeshLambertMaterial({ map: wood }))); deck.position.set(0, 0.03, (ZP0 + ZP1) / 2); add(deck);
+  const pr = [], wh = 0xe9e6dc;
+  for (let z = ZP0 + 1; z <= ZP1; z += 3) for (const sx of [-1, 1]) { pr.push(bx(0.1, 1.05, 0.1, sx * (PW - 0.05), 0.52, z, 0, wh), bx(0.22, -WY + 1.4, 0.22, sx * (PW - 0.1), (WY - 1.4) / 2, z, 0, 0x3a2a1e)); }
+  for (const sx of [-1, 1]) pr.push(bx(0.08, 0.08, ZP1 - ZP0, sx * (PW - 0.05), 1.02, (ZP0 + ZP1) / 2, 0, wh), bx(0.06, 0.06, ZP1 - ZP0, sx * (PW - 0.05), 0.55, (ZP0 + ZP1) / 2, 0, wh), bx(0.16, 0.22, ZP1 - ZP0, sx * PW, -0.08, (ZP0 + ZP1) / 2, 0, 0x4a3424));
+  add(new THREE.Mesh(mergeGeos(pr), ps1(new THREE.MeshLambertMaterial({ vertexColors: true }))));
+  segCol(-PW + 0.15, ZP0, -PW + 0.15, ZP1); segCol(PW - 0.15, ZP0, PW - 0.15, ZP1); segCol(-EX, ZP0, -PW + 0.15, ZP0); segCol(PW - 0.15, ZP0, EX, ZP0); segCol(-PW, ZP1, PW, ZP1);
+  // a light at the very end: from the museum, a speck in the dark
+  const spk = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(210,230,255,.6)'); gr.addColorStop(1, 'rgba(180,210,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: spk, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); spark.position.set(0, 2.2, ZP1 + 30); spark.scale.set(2.6, 2.6, 1); add(spark);
+  // sky, sea and the painted wall at the end of the world
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 16), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: SKY_GLSL + 'varying vec3 vW; void main(){ vec3 d = normalize(vW - cameraPosition); gl_FragColor = vec4(skyc(d, cameraPosition), 1.); }' }));
+  sky.renderOrder = -10; sky.frustumCulled = false; add(sky);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(2400, ZW - 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: U, fog: false,
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: SKY_GLSL + `varying vec3 vW; void main(){
+      vec3 v = normalize(vW - cameraPosition); vec2 p = vW.xz; float t = uT;
+      vec3 n = normalize(vec3(sin(p.x * .35 + t * 1.1) * .03 + sin(p.y * .21 + p.x * .13 + t * .7) * .04 + (tvn(p * .8 + t * .3) - .5) * .07, 1., cos(p.y * .3 + t * .9) * .03 + (tvn(p * .7 - t * .2) - .5) * .07));
+      vec3 r = reflect(v, n); r.y = abs(r.y);
+      float fr = .45 + .5 * pow(1. - max(dot(-v, n), 0.), 3.);
+      vec3 c = mix(vec3(.06, .17, .3) * uDay, skyc(r, cameraPosition), fr);
+      gl_FragColor = vec4(c, 1.); }` }));
+  sea.position.set(0, WY, (40 + ZW) / 2); add(sea);
+  // the boat, waiting at the end of the pier
+  const boat = new THREE.Group(); boat.position.set(0, WY, ZP1 + 1.9); add(boat);
+  { const hm = ps1(new THREE.MeshLambertMaterial({ color: 0xe8e2d4, side: THREE.DoubleSide })), wm = ps1(new THREE.MeshLambertMaterial({ map: wood, side: THREE.DoubleSide }));
+    const hull = new THREE.CylinderGeometry(0.72, 0.72, 3.0, 14, 1, true, Math.PI / 2, Math.PI); hull.rotateX(Math.PI / 2); hull.rotateZ(Math.PI); hull.scale(1, 0.62, 1); const hb = new THREE.Mesh(hull, hm); hb.position.y = 0.5; boat.add(hb);
+    for (const zz of [-1.5, 1.5]) { const cap = new THREE.Mesh(new THREE.CircleGeometry(0.72, 14, Math.PI, Math.PI), hm); cap.scale.y = 0.62; cap.position.set(0, 0.5, zz); boat.add(cap); }
+    for (const zz of [-0.7, 0.6]) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.05, 0.3), wm); st.position.set(0, 0.36, zz); boat.add(st); }
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.8).rotateX(-Math.PI / 2), wm); fl.position.y = 0.08; boat.add(fl);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.4, 3.4), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.6; boat.add(hit);
+    hit.userData = { act: () => { if (tru.ride || tru.arrived) return; tru.ride = { t0: performance.now() / 1000, dur: 34 }; sfxHolo(true); } }; S.pick.push(hit); }
+  // at the wall: a ledge, white stairs climbing along it, and a door in the sky
+  const LX0 = -2, SX0 = 2, NSt = 24, RUN = 0.5, RISE = 0.3, LY = WY + 0.6, SX1 = SX0 + NSt * RUN, TOPY = LY + NSt * RISE, LX1 = SX1 + 3, SD = 1.5, DX = SX1 + 1.6, DW = 1.2, DH = 2.3;
+  const stM = new THREE.MeshLambertMaterial({ color: 0xc6d8f2, fog: false }), sg = [];
+  const wallM = new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide, fog: false,
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: SKY_GLSL + `varying vec3 vW; void main(){
+      vec3 v = normalize(vW - cameraPosition), s = skyc(v, cameraPosition);
+      vec3 pd = normalize(vec3(vW.x / 260., (vW.y + 30.) / 170., 1.)); vec3 pnt = skyBase(pd) * uDay * .97; // up close: clouds painted on the wall
+      vec2 g = vW.xy / vec2(14., 9.); vec2 f = min(fract(g), 1. - fract(g)); float seam = 1. - smoothstep(0., .012, min(f.x, f.y));
+      float d = length(vW - cameraPosition), k = smoothstep(110., 30., d);
+      gl_FragColor = vec4(mix(s, pnt * (1. - seam * .07), k), 1.); }` });
+  { const XL = -1200, XR = 1200, YB = WY, YT = WY + 900, dx0 = DX - DW / 2, dx1 = DX + DW / 2, dy0 = TOPY, dy1 = TOPY + DH; // the wall, with a hole where the door is
+    for (const [x0, x1, y0, y1] of [[XL, dx0, YB, YT], [dx1, XR, YB, YT], [dx0, dx1, YB, dy0], [dx0, dx1, dy1, YT]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), wallM); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, ZW); m.rotation.y = Math.PI; add(m); } }
+
+  sg.push(bx(SX0 - LX0, 0.6, SD, (LX0 + SX0) / 2, LY - 0.3, ZW - SD / 2));
+  for (let i = 0; i < NSt; i++) { const y = LY + (i + 1) * RISE; sg.push(bx(RUN, RISE, SD, SX0 + (i + 0.5) * RUN, y - RISE / 2, ZW - SD / 2)); }
+  sg.push(bx(LX1 - SX1, 0.4, SD, (SX1 + LX1) / 2, TOPY - 0.2, ZW - SD / 2));
+  add(new THREE.Mesh(mergeGeos(sg), stM));
+  const dark = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, side: THREE.BackSide }); box(DW + 0.4, DH + 0.4, 3, dark, DX, TOPY + DH / 2, ZW + 1.5);
+  const doorP = new THREE.Group(); doorP.position.set(DX - DW / 2, TOPY, ZW - 0.01); add(doorP);
+  const dpm = new THREE.MeshLambertMaterial({ color: 0x9cc0ee, fog: false, side: THREE.DoubleSide }); const dpan = new THREE.Mesh(new THREE.PlaneGeometry(DW, DH), dpm); dpan.position.set(DW / 2, DH / 2, 0); dpan.rotation.y = Math.PI; doorP.add(dpan);
+  { const kn = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshLambertMaterial({ color: 0x7088a8, fog: false })); kn.position.set(DW - 0.15, 1.05, -0.03); doorP.add(kn);
+    const ol = []; for (const [w2, h2, x2, y2] of [[DW, 0.02, DW / 2, DH], [0.02, DH, 0, DH / 2], [0.02, DH, DW, DH / 2]]) ol.push(bx(w2, h2, 0.01, x2, y2, -0.006, 0, 0x6f8fb8)); doorP.add(new THREE.Mesh(mergeGeos(ol), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))); }
+  const doorSeg = [DX - DW / 2, ZW - 0.05, DX + DW / 2, ZW - 0.05];
+  dpan.userData = { act: () => { if (tru.doorOpen || !tru.arrived) return; tru.doorOpen = true; tru.door = performance.now() / 1000; const i = S.seg.indexOf(doorSeg); if (i >= 0) S.seg.splice(i, 1); sfxHolo(true); } }; S.pick.push(dpan);
+  // daylight, coming up as you walk
+  const hemi = new THREE.HemisphereLight(0xd6e4ff, 0x3a4a66, 0); add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff0e0, 0); sun.position.set(-40, 80, 60); add(sun);
+  const fogC = new THREE.Color(), HOR = new THREE.Color(0.55, 0.62, 0.76);
+  const baseFloor = S.floorY;
+  S.floorY = (x, z, cy) => {
+    if (tru.ride) return WY + 0.12;
+    if (tru.arrived && z > ZW - SD - 0.2) { if (x < SX0) return LY; if (x < SX1) return LY + Math.min(NSt, Math.ceil((x - SX0) / RUN)) * RISE; return TOPY; }
+    return baseFloor ? baseFloor(x, z, cy) : 0;
+  };
+  S.anim.push(t => {
+    const u = tru.ride || tru.arrived ? 1 : Math.max(0, Math.min(1, (P.z - Z0) / (ZP0 + 20 - Z0))), e = u * u * (3 - 2 * u); tru.u = e;
+    U.uDay.value = e; U.uT.value = t; sky.position.copy(cam.position);
+    hemi.intensity = e * 0.95; sun.intensity = e * 0.7;
+    fogC.setRGB(0, 0, 0).lerp(HOR, e * 0.65); scene.fog.color.copy(fogC); scene.background.copy(fogC).multiplyScalar(0.0); scene.fog.near = 22 + e * 60; scene.fog.far = 80 + e * 260;
+    spark.material.opacity = 1 - e; spark.scale.setScalar(2.6 + 2 * Math.sin(t * 1.3) * 0.1);
+    if (tru.ride) { // the crossing: slow out, slow in, a gentle swell
+      const k = Math.min(1, (t - tru.ride.t0) / tru.ride.dur), s = k * k * (3 - 2 * k), z = ZP1 + 1.9 + (ZW - 2.6 - ZP1 - 1.9) * s;
+      boat.position.set(Math.sin(t * 0.4) * 0.15, WY + Math.sin(t * 1.2) * 0.06, z); boat.rotation.z = Math.sin(t * 0.9) * 0.03; P.x = boat.position.x; P.z = z - 0.2;
+      if (k >= 1) { tru.ride = null; tru.arrived = true; P.x = 0; P.z = ZW - 0.9; P.y = LY; }
+    }
+    if (tru.doorOpen) { const k = Math.min(1, (t - tru.door) / 1.6); doorP.rotation.y = -k * k * (3 - 2 * k) * 1.75; }
+    if (tru.arrived && !GAME_OVER && P.z > ZW + 0.35) gameOver();
+  });
+  // once ashore at the wall: the ledge and the stairs are all there is
+  S.truWalls = () => { segCol(LX0, ZW - SD, LX1, ZW - SD); segCol(LX0, ZW - SD, LX0, ZW); segCol(LX1, ZW - SD, LX1, ZW); segCol(LX0, ZW - 0.05, DX - DW / 2, ZW - 0.05); segCol(DX + DW / 2, ZW - 0.05, LX1, ZW - 0.05); S.seg.push(doorSeg); };
+  S.truWalls();
+}
+function gameOver() {
+  GAME_OVER = true; busy = true;
+  try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+  if (SND.ctx) SND.out.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.05);
+  const ov = document.createElement('div'); ov.id = 'gover'; ov.innerHTML = '<canvas></canvas><div class="go"><span class="a">game</span> <span class="b">over</span></div><i></i>'; document.body.appendChild(ov);
+  const cv2 = ov.querySelector('canvas'), g = cv2.getContext('2d'); cv2.width = 320; cv2.height = 180; const t0 = performance.now();
+  if (sOk()) { const c = SND.ctx, s = c.createBufferSource(); s.buffer = SND.white; const gg = c.createGain(); gg.gain.value = 0.05; s.connect(gg); gg.connect(c.destination); s.start(); s.stop(c.currentTime + 0.32); }
+  const noise = () => { const id = g.createImageData(320, 180), d = id.data; for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } g.putImageData(id, 0, 0);
+    if (performance.now() - t0 < 320) requestAnimationFrame(noise); else { cv2.style.display = 'none'; ov.classList.add('on'); } };
+  noise();
+  for (const ev of ['pointerdown', 'keydown', 'contextmenu', 'wheel']) addEventListener(ev, e => { if (GAME_OVER) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
 function relock() { if (COARSE || !S || document.pointerLockElement || ARC.on) return; try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 let lbShut = 0; // when the slide viewer last closed: the same right click must not also step back in the database
 function closeLb() { const was = !$('lb').hidden; $('lb').hidden = true; cur = null; if (was) { lbShut = performance.now(); relock(); } }
@@ -4641,6 +4785,7 @@ function tick(now) {
   if (S && !busy && !ARC.on && !TLOPEN && $('lb').hidden && $('map').hidden && !GS.dlg && !($('holis') && !$('holis').hidden)) {
     let f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y;
     let s = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x;
+    if (S.tru && S.tru.ride) f = s = 0;
     if (S.seat) { f = s = 0; if (S.seat.tw) seatTween(t); else if (COARSE && Math.hypot(joy.x, joy.y) > 0.5) standUp(); }
     if (keys.arrowleft) P.yaw += 2 * dt; if (keys.arrowright) P.yaw -= 2 * dt;
     const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
@@ -4676,7 +4821,7 @@ function tick(now) {
   cam.rotation.set(P.pitch, P.yaw, 0);
   if (ARC.cam) arcCamTick();
   if (S) { for (const a of S.anim) a(t, dt); for (const b of S.bill) { const px = b.parent.position.x + b.position.x, pz = b.parent.position.z + b.position.z; b.rotation.y = Math.atan2(cam.position.x - px, cam.position.z - pz); } }
-  rainSound(S && S.rainAmt || 0); seaSound(S && S.id === 'costa' ? 1 : 0, t);
+  rainSound(S && S.rainAmt || 0); seaSound(S && S.id === 'costa' ? 1 : S && S.tru ? S.tru.u * 0.9 : 0, t);
   puTick(dt);
   R.setRenderTarget(rt); R.render(scene, cam);
   if (handsVisible()) { R.autoClear = false; R.clearDepth(); R.render(handScene, handCam); R.autoClear = true; }
