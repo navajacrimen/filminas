@@ -4417,28 +4417,26 @@ async function buildInfo() {
   { const hit = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.2), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(0, TY + 0.03, cz + 0.22); hit.userData = { holoBtn: 1 }; add(hit); S.pick.push(hit); }
   const PAGES = [[['3271 filminas', '#22f3ff'], ['(2023-2026)', '#ff2bd6']], [['2023 = 765', '#22f3ff'], ['2024 = 1074', '#ff2bd6'], ['2025 = 827', '#b47bff'], ['2026 = 605', '#22f3ff']]];
   const GLY = 'アイウエオカキクケコサシスセソ0123456789ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ';
-  let page = -1, t0 = 0, done = true, lastK = -1;
+  let page = -1, t0 = 0, done = true, lastK = -1, typed = 0;
+  const keyTick = () => { if (!sOk()) return; const c = SND.ctx.currentTime; nz(c, 0.018, 0.0016 + Math.random() * 0.0008, 'bandpass', 2600 + Math.random() * 1400, 3, 0.001); };
   const draw = t => {
     sg.fillStyle = '#06121a'; sg.fillRect(0, 0, 512, 384); sg.font = `38px ${FF}`; sg.textBaseline = 'top';
     const cur = (t * 2 | 0) % 2 ? '_' : '', X = 24, LH = 52;
     sg.shadowBlur = 8; sg.shadowColor = '#b47bff'; sg.fillStyle = '#b47bff'; sg.fillText('C:\\>' + (page < 0 ? cur : ''), X, 24); // the prompt is always purple
     if (page >= 0) {
       let n = Math.floor((performance.now() / 1000 - t0) * 30); done = true;
+      const tot = PAGES[page].reduce((q, [x]) => q + x.length, 0); if (n > typed && typed < tot) { typed = Math.min(n, tot); keyTick(); } // a very soft keystroke per letter
       PAGES[page].forEach(([txt, col], i) => {
         const y = 24 + LH * (i + 1); if (n <= 0) { done = false; return; }
         const shown = txt.slice(0, n); n -= txt.length;
         sg.shadowColor = col; sg.fillStyle = col; sg.fillText(shown, X, y);
-        if (shown.length < txt.length) { done = false; // the next character is still raining down
-          const w = sg.measureText(shown).width;
-          for (let k = 0; k < 3; k++) { sg.globalAlpha = 1 - k * 0.32; sg.fillStyle = '#e8fff8'; sg.fillText(GLY[Math.random() * GLY.length | 0], X + w, y - k * 38); }
-          sg.globalAlpha = 1;
-        }
+        if (shown.length < txt.length) done = false;
       });
       if (done && cur) { const [lt, lc] = PAGES[page][PAGES[page].length - 1]; sg.shadowColor = lc; sg.fillStyle = lc; sg.fillText(cur, X + sg.measureText(lt).width + 4, 24 + LH * PAGES[page].length); } // the cursor blinks right after the last line
     }
     sg.shadowBlur = 0; sg.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 0; y < 384; y += 4) sg.fillRect(0, y, 512, 2); scrT.needsUpdate = true;
   };
-  S.holoBtn = () => { page = page === 1 ? -1 : page + 1; sfxHolo(page >= 0); t0 = performance.now() / 1000; done = false; lastK = -1; };
+  S.holoBtn = () => { page = page === 1 ? -1 : page + 1; sfxHolo(page >= 0); t0 = performance.now() / 1000; done = false; lastK = -1; typed = 0; };
   S.anim.push(t => { const k = t * 2 | 0; if (done && k === lastK) return; lastK = k; draw(t); });
   // one light from straight above, and the beam you can see
   const sp = new THREE.SpotLight(0xf4eaff, 2.6, 12, 0.3, 0.55, 1.2); sp.position.set(0, H - 0.05, cz); sp.target.position.set(0, 0, cz); add(sp); add(sp.target);
