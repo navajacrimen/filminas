@@ -1749,7 +1749,7 @@ const VHOLD = document.createElement('div'); VHOLD.style.cssText = 'position:fix
 function domVid(v) { v.style.cssText = 'width:2px;height:2px'; VHOLD.appendChild(v); return v; }
 // a video picture is sent to the graphics card only when the video has a new frame, not on every screen frame
 function vidTex(v) { const t = new THREE.VideoTexture(v); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
-  if (v.requestVideoFrameCallback) { t.update = () => {}; const f = () => { t.needsUpdate = true; v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); v.addEventListener('loadeddata', () => { t.needsUpdate = true; }); }
+  if (v.requestVideoFrameCallback) { t.update = () => {}; let k = 0; const f = () => { if (!COARSE || (k++ & 1) === 0) t.needsUpdate = true; v.requestVideoFrameCallback(f); }; /* phones: every other frame, half the uploads */ v.requestVideoFrameCallback(f); v.addEventListener('loadeddata', () => { t.needsUpdate = true; }); }
   return t; }
 const VDIR = 'v/', TVV = { vid: null, key: null, list: null, ch: 0, ok: true };
 window.__TVV = TVV;
@@ -1830,6 +1830,7 @@ function videoTV(room, cx, cz, o = {}) {
   const bulge = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / (sw / 2), v = p.getY(i) / (sh / 2); p.setZ(i, 0.07 * (1 - 0.5 * (u * u + v * v))); } g.computeVertexNormals(); return g; };
   const mat = new THREE.ShaderMaterial({
     uniforms: { mapA: { value: reel.tex[0] }, mapB: { value: reel.tex[1] || reel.tex[0] }, cell: { value: new THREE.Vector3() }, grid: { value: new THREE.Vector2(VID.cols, Math.ceil(VID.per / VID.cols)) }, time: { value: 0 }, snow: { value: 1 }, vmap: { value: vtex }, useV: { value: useV }, crop: { value: 1 } },
+    defines: COARSE ? { LITE: 1 } : {}, // phones: one video read per pixel instead of three
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform sampler2D mapA,mapB,vmap;uniform vec3 cell;uniform vec2 grid;uniform float time,snow,useV,crop;varying vec2 vUv;
       float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -1841,9 +1842,17 @@ function videoTV(room, cx, cz, o = {}) {
         vec2 im=useV>.5?uv:vec2(uv.x,(uv.y-.125)/.75); // a real video fills the 4:3 glass; the slide reel stays letterboxed
         uv.x+=(rnd(vec2(floor(uv.y*90.),floor(time*24.)))-.5)*.004;im.x=uv.x;
         vec3 c=vec3(.02,.025,.03);
-        if(im.y>0.&&im.y<1.){c=vec3(tap(im+vec2(.003,0.)).r,tap(im).g,tap(im-vec2(.003,0.)).b);c=(c-.5)*1.12+.55;}
+        if(im.y>0.&&im.y<1.){
+#ifdef LITE
+        c=tap(im);
+#else
+        c=vec3(tap(im+vec2(.003,0.)).r,tap(im).g,tap(im-vec2(.003,0.)).b);
+#endif
+        c=(c-.5)*1.12+.55;}
         c*=.82+.18*sin(uv.y*620.+time*4.);
+#ifndef LITE
         c*=.94+.06*sin(uv.x*1500.);
+#endif
         float bar=smoothstep(.0,.08,abs(fract(uv.y*.7-time*.12)-.5));c*=.94+.06*bar;
         c*=smoothstep(1.35,.4,length(p*vec2(.95,1.)));
         c+=(rnd(uv*vec2(640.,480.)+fract(time*11.))-.5)*.07;
@@ -1852,7 +1861,7 @@ function videoTV(room, cx, cz, o = {}) {
         gl_FragColor=vec4(c*1.1,1.);}`
   });
   const scr = new THREE.Mesh(bulge(new THREE.PlaneGeometry(sw, sh, 16, 12)), mat); scr.position.set(scx, sy, fz + 0.035); base.add(scr);
-  const gl = new THREE.Mesh(bulge(new THREE.PlaneGeometry(sw, sh, 16, 12)), new THREE.MeshPhongMaterial({ color: 0x000000, specular: 0x9a8cff, shininess: 60, transparent: true, opacity: 0.18, depthWrite: false })); gl.position.set(scx, sy, fz + 0.04); base.add(gl);
+  if (!COARSE) { const gl = new THREE.Mesh(bulge(new THREE.PlaneGeometry(sw, sh, 16, 12)), new THREE.MeshPhongMaterial({ color: 0x000000, specular: 0x9a8cff, shininess: 60, transparent: true, opacity: 0.18, depthWrite: false })); gl.position.set(scx, sy, fz + 0.04); base.add(gl); } /* the glass shine: on phones it cost a lit, see-through layer over the whole screen */
   const lt = new THREE.PointLight(0x9fd8ff, 0.9, 6); lt.position.set(scx, sy, fz + 1.0); base.add(lt);
   scr.userData = { act: () => openVideo() }; S.pick.push(scr);
   // channel number on screen for a moment after switching
