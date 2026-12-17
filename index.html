@@ -1785,7 +1785,7 @@ function videoTV(room, cx, cz, o = {}) {
   tvStop(); TVV.key = key; TVV.list = list; TVV.ch = 0;
   const vid = document.createElement('video'); vid.muted = true; vid.defaultMuted = true; vid.setAttribute('muted', ''); vid.loop = true; vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', ''); vid.preload = 'auto'; vid.crossOrigin = 'anonymous';
   domVid(vid); const vtex = vidTex(vid);
-  let useV = list.length && TVV.ok ? 1 : 0; // falls back to the slide reel wherever the videos aren't hosted
+  const tvRoom = S; let useV = list.length ? 1 : 0; // falls back to the slide reel wherever the videos aren't hosted
   if (useV) TVV.vid = vid; if (o.ry) base.rotation.y = o.ry; if (o.s) base.scale.setScalar(o.s); add(base);
   const BEACH = !!o.beach;
   const solid = [], neonG = [];
@@ -1861,7 +1861,11 @@ function videoTV(room, cx, cz, o = {}) {
   };
   const kick = () => { if (useV && vid.paused && vid.src) { const p = vid.play(); if (p && p.catch) p.catch(() => {}); } }; addEventListener('pointerdown', kick, { passive: true }); addEventListener('touchend', kick, { passive: true });
   S.anim.push(() => { if (useV && vid.paused && vid.readyState >= 2 && !VID.open) kick(); });
-  vid.addEventListener('error', () => { if (!useV) return; const code = vid.error && vid.error.code; if (code && code !== 4) { setTimeout(() => { if (useV) loadV(TVV.ch); }, 1500); return; } useV = 0; TVV.ok = false; mat.uniforms.useV.value = 0; if (TVV.vid === vid) TVV.vid = null; });
+  let vErr = 0; vid.addEventListener('playing', () => { vErr = 0; chT = performance.now() / 1000; }); // the channel's time on air counts from when the picture actually starts
+  vid.addEventListener('error', () => { // a stopped TV (src removed) can report an 'error' on phones: that's not a missing video
+    if (!useV || !vid.getAttribute('src') || TVV.vid !== vid || S !== tvRoom) return;
+    if (++vErr < 3) { setTimeout(() => { if (useV && TVV.vid === vid) setChan((TVV.ch + 1) % list.length); }, 800); return; } // try the next channel before giving up
+    useV = 0; mat.uniforms.useV.value = 0; TVV.vid = null; });
   const NCH = () => useV ? list.length : VID.chans;
   const setChan = c => {
     if (useV) { TVV.ch = c; loadV(c); }
@@ -1884,7 +1888,7 @@ function videoTV(room, cx, cz, o = {}) {
       const d = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 15, dwell = Math.min(20, Math.max(10, d));
       if (chT && now - chT > dwell) { setChan((TVV.ch + 1) % list.length); }
     }
-    if (useV) { const ready = vid.readyState >= 2 && !vid.seeking; u.snow.value = ready ? (now - swT < 0.3 ? 1 - (now - swT) / 0.3 : 0) : 0.9; } // static while the next channel tunes in
+    if (useV) { const ready = vid.readyState >= 2 && !vid.seeking && vid.currentTime > 0; u.useV.value = ready ? 1 : 0; u.snow.value = ready ? (now - swT < 0.3 ? 1 - (now - swT) / 0.3 : 0) : (reel.ready[i] ? 0.35 : 0.9); } // while a channel is still loading, the slides show through the static // static while the next channel tunes in
     else u.snow.value = reel.ready[i] ? Math.max(T < 0.25 ? 1 - T / 0.25 : 0, now - swT < 0.3 ? 1 - (now - swT) / 0.3 : 0) : 0.9; // a burst of static when the reel loops
     lt.intensity = 0.7 + Math.random() * 0.3;
   });
@@ -2131,7 +2135,7 @@ function coverTex(room, ci) {
     if (img) { // the still, cropped to the box like a poster
       const cell = sl[1], sw = 256, sh = 142, sx0 = (cell % 8) * 256, sy0 = Math.floor(cell / 8) * 144 + 1;
       const ch = sh * (pk[2] || 1), cw = ch * w / heroH, sx = sx0 + Math.max(0, Math.min(sw - cw, sw * pk[1] - cw / 2));
-      g.drawImage(img, sx, sy0, cw, ch, 0, 0, w, heroH);
+      const k = img.width / 2048; g.drawImage(img, sx * k, sy0 * k, cw * k, ch * k, 0, 0, w, heroH); // phones get half-size sheets
       const f = g.createLinearGradient(0, heroH - 130, 0, heroH); f.addColorStop(0, 'rgba(10,3,18,0)'); f.addColorStop(1, '#0a0312');
       g.fillStyle = f; g.fillRect(0, heroH - 130, w, 130);
     }
@@ -3534,7 +3538,7 @@ function hyfPlasma(x, y, z) {
   domVid(pv); const vt = vidTex(pv);
   let pOn = false, pFail = false;
   pv.addEventListener('playing', () => { if (pOn) return; pOn = true; pm.uniforms.map.value = vt; });
-  pv.addEventListener('error', () => { pFail = true; if (TVV.vid === pv) TVV.vid = null; });
+  pv.addEventListener('error', () => { if (!pv.getAttribute('src')) return; pFail = true; if (TVV.vid === pv) TVV.vid = null; });
   tvStop(); TVV.vid = pv; TVV.key = 'hyf'; TVV.list = [['eva', 169]]; TVV.ch = 0;
   pv.src = VDIR + 'hyf/eva.mp4'; { const p = pv.play(); if (p && p.catch) p.catch(() => {}); }
   scr.userData = { act: () => { if (pOn) openRealVideo(); } }; S.pick.push(scr);
