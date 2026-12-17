@@ -4177,7 +4177,7 @@ async function buildInfo() {
   const draw = t => {
     sg.fillStyle = '#06121a'; sg.fillRect(0, 0, 512, 384); sg.font = `38px ${FF}`; sg.textBaseline = 'top';
     const cur = (t * 2 | 0) % 2 ? '_' : '', X = 24, LH = 52;
-    sg.shadowBlur = 8; sg.shadowColor = '#22f3ff'; sg.fillStyle = '#22f3ff'; sg.fillText('C:\\>' + (page < 0 ? cur : ''), X, 24);
+    sg.shadowBlur = 8; sg.shadowColor = '#b47bff'; sg.fillStyle = '#b47bff'; sg.fillText('C:\\>' + (page < 0 ? cur : ''), X, 24); // the prompt is always purple
     if (page >= 0) {
       let n = Math.floor((performance.now() / 1000 - t0) * 30); done = true;
       PAGES[page].forEach(([txt, col], i) => {
