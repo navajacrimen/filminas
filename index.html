@@ -1169,7 +1169,7 @@ async function buildHall() {
   door([0, ZC], [0, 1], { to: 'rotonda', w: 4.2, h: 5.6, y0: ST, color: C.bone, tunnel: TUN }); // the portal waits at the end of a short corridor
   { const DW = 4.2, DH = 5.6; // the corridor: stone walls, ceiling and floor the size of the door
     for (const sx of [-1, 1]) { boxW(0.3, DH, TUN, stone, sx * (DW / 2 + 0.15), ST + DH / 2, ZC - TUN / 2); segCol(sx * DW / 2, ZC + 0.05, sx * DW / 2, ZC - TUN); }
-    boxW(DW + 0.6, 0.3, TUN, stone, 0, ST + DH + 0.15, ZC - TUN / 2); boxW(DW, 0.2, TUN, stone, 0, ST - 0.1, ZC - TUN / 2); }
+    boxW(DW + 0.6, 0.3, TUN, stone, 0, ST + DH + 0.15, ZC - TUN / 2); boxW(DW, 0.2, TUN, stone, 0, ST - 0.1 + 0.012, ZC - TUN / 2); } /* a hair above the portico floor, which reaches a metre into the corridor: no flicker where they overlap */
   const BF = ZC - TUN - 0.3, BB = ZC - 0.9 - 34, body = boxW(TW + 1, top + 4.6, BF - BB, stone, 0, (top + 4.6) / 2, (BF + BB) / 2);
   for (const sx of [-1, 1]) boxW((TW + 1) / 2 - 2.4, top + 4.6, ZC - 0.9 - BF, stone, sx * ((TW + 1) / 4 + 1.2), (top + 4.6) / 2, (ZC - 0.9 + BF) / 2); // the mass beside the corridor
   boxW(4.8, top + 4.6 - (ST + 5.9), ZC - 0.9 - BF, stone, 0, (top + 4.6 + ST + 5.9) / 2, (ZC - 0.9 + BF) / 2); // and above it
