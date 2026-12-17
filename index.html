@@ -3443,14 +3443,14 @@ function hyfPlasma(x, y, z) {
         vec3 b = (texture2D(map, u + vec2(.004, 0.)).rgb + texture2D(map, u - vec2(.004, 0.)).rgb + texture2D(map, u + vec2(0., .006)).rgb + texture2D(map, u - vec2(0., .006)).rgb) * .25;
         c += max(b - .55, 0.) * .35;
         float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, 1.12);
-        vec2 cell = vec2(200., 112.5) * u; float kx = 1. - smoothstep(.3, .55, fwidth(cell.x * 3.)), ky = 1. - smoothstep(.25, .5, fwidth(cell.y));
+        vec2 cell = vec2(64., 40.) * u; float kx = 1. - smoothstep(.35, .7, fwidth(cell.x * 3.)), ky = 1. - smoothstep(.4, .8, fwidth(cell.y));
         float sx = fract(cell.x * 3.); vec3 sub = vec3(step(sx, .333), step(.333, sx) * step(sx, .666), step(.666, sx));
         float gy = smoothstep(.0, .22, fract(cell.y)) * smoothstep(1., .78, fract(cell.y));
-        c *= mix(vec3(1.), .75 + .45 * sub, .45 * kx) * mix(1., .8 + .2 * gy, .55 * ky);
+        c *= mix(vec3(1.), .72 + .48 * sub, .5 * kx) * mix(1., .74 + .26 * gy, .75 * ky);
         vec2 d = u - .5; c *= 1. - .35 * dot(d * vec2(1., 1.6), d * vec2(1., 1.6));
         c += vec3(.06, .05, .11) * smoothstep(.18, .0, abs(u.y - u.x * .6 - .5));
         c *= .985 + .015 * sin(t * 50. + u.y * 6.);
-        gl_FragColor = vec4(c, 1.);
+        gl_FragColor = vec4(c * .7, 1.); // 30% dimmer so it sits in the room
       }` });
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), pm); scr.position.z = 0.052; g.add(scr);
   S.anim.push(t => { pm.uniforms.t.value = t; });
@@ -3459,15 +3459,15 @@ function hyfPlasma(x, y, z) {
   // the EVA video on loop, muted; click it to watch it big with sound. Where it isn't hosted, random stills as before
   const pv = document.createElement('video'); pv.muted = true; pv.loop = true; pv.playsInline = true; pv.setAttribute('playsinline', ''); pv.preload = 'auto';
   const vt = new THREE.VideoTexture(pv); vt.minFilter = vt.magFilter = THREE.LinearFilter; vt.generateMipmaps = false;
-  let pOn = false;
+  let pOn = false, pFail = false;
   pv.addEventListener('playing', () => { if (pOn) return; pOn = true; pm.uniforms.map.value = vt; });
-  pv.addEventListener('error', () => { if (TVV.vid === pv) TVV.vid = null; });
+  pv.addEventListener('error', () => { pFail = true; if (TVV.vid === pv) TVV.vid = null; });
   tvStop(); TVV.vid = pv; TVV.key = 'hyf'; TVV.list = [['eva', 169]]; TVV.ch = 0;
   pv.src = VDIR + 'hyf/eva.mp4'; { const p = pv.play(); if (p && p.catch) p.catch(() => {}); }
   scr.userData = { act: () => { if (pOn) openRealVideo(); } }; S.pick.push(scr);
   let k = -1, t0 = 0;
   S.anim.push(t => {
-    if (pOn) return;
+    if (pOn || !pFail) return; // where the video isn't hosted, random stills instead
     const i = Math.floor(t / 6); if (i === k) return; k = i;
     cg.fillStyle = '#000'; cg.fillRect(0, 0, 640, 360); cg.save(); cg.translate(80, 0);
     hyfStill(all[Math.floor(Math.random() * all.length)], cg, 480, 360).then(() => { cg.restore(); tex.needsUpdate = true; });
@@ -4135,7 +4135,7 @@ async function buildInfo() {
           sg.globalAlpha = 1;
         }
       });
-      if (done) { sg.shadowColor = '#22f3ff'; sg.fillStyle = '#22f3ff'; sg.fillText('C:\\>' + cur, X, 24 + LH * (PAGES[page].length + 1)); }
+      if (done && cur) { const [lt, lc] = PAGES[page][PAGES[page].length - 1]; sg.shadowColor = lc; sg.fillStyle = lc; sg.fillText(cur, X + sg.measureText(lt).width + 4, 24 + LH * PAGES[page].length); } // the cursor blinks right after the last line
     }
     sg.shadowBlur = 0; sg.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 0; y < 384; y += 4) sg.fillRect(0, y, 512, 2); scrT.needsUpdate = true;
   };
