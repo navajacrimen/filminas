@@ -3473,8 +3473,8 @@ function hyfPlasma(x, y, z) {
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform sampler2D map; uniform float t; varying vec2 vUv;
       void main(){
-        vec2 u = vUv; vec3 c = texture2D(map, u).rgb;
-        vec3 b = (texture2D(map, u + vec2(.004, 0.)).rgb + texture2D(map, u - vec2(.004, 0.)).rgb + texture2D(map, u + vec2(0., .006)).rgb + texture2D(map, u - vec2(0., .006)).rgb) * .25;
+        vec2 u = vUv, pu = (floor(u * vec2(200., 112.)) + .5) / vec2(200., 112.); vec3 c = texture2D(map, pu).rgb; // a little pixelation, halfway to the arcade screens
+        vec3 b = (texture2D(map, pu + vec2(.004, 0.)).rgb + texture2D(map, pu - vec2(.004, 0.)).rgb + texture2D(map, pu + vec2(0., .006)).rgb + texture2D(map, pu - vec2(0., .006)).rgb) * .25;
         c += max(b - .55, 0.) * .35;
         float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, 1.12);
         vec2 cell = vec2(64., 40.) * u; float kx = 1. - smoothstep(.35, .7, fwidth(cell.x * 3.)), ky = 1. - smoothstep(.4, .8, fwidth(cell.y));
@@ -3484,7 +3484,9 @@ function hyfPlasma(x, y, z) {
         vec2 d = u - .5; c *= 1. - .35 * dot(d * vec2(1., 1.6), d * vec2(1., 1.6));
         c += vec3(.06, .05, .11) * smoothstep(.18, .0, abs(u.y - u.x * .6 - .5));
         c *= .985 + .015 * sin(t * 50. + u.y * 6.);
-        gl_FragColor = vec4(c * .7, 1.); // 30% dimmer so it sits in the room
+        c = clamp((c - .5) * 1.22 + .5, 0., 1.); // more contrast
+        c = mix(c, c * vec3(.62, .55, 1.), .22); // a touch of the wall's blue-violet
+        gl_FragColor = vec4(c * .6, 1.); // dimmer still, so it sits in the room
       }` });
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), pm); scr.position.z = 0.052; g.add(scr);
   S.anim.push(t => { pm.uniforms.t.value = t; });
