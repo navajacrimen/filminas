@@ -613,6 +613,8 @@ function door(c, n, d) {
   if (!d.free && !d.flush) { // doorway reveals
     const dm = wallMat(0x24104a);
     for (const s of [-1, 1]) { const q = P2(s * w / 2, 0.3); plane(0.6, h, dm, q[0], base + h / 2, q[2], ry + Math.PI / 2 * s); }
+    { const q = P2(0, 0.3), top = plane(w + 0.02, 0.62, dm, q[0], base + h, q[2], ry); top.rotation.order = 'YXZ'; top.rotation.x = Math.PI / 2; } // the soffit: no peeking at the sky over the static
+    { const q = P2(0, PD + 0.03); plane(w + 3, h + 2, dm, q[0], base + (h + 2) / 2 - 0.5, q[2], ry); } // and a dark backing behind it, wider than any gap
   }
   const frame = [], solid = [];
   const fcol = new THREE.Color(light(HEX[col] || '#ff2bd6', .2));
