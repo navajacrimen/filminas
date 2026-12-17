@@ -69,7 +69,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #go .t{font-size:1.25em;letter-spacing:.02em}
 #go #prog{font-size:.6em;color:var(--mag);text-shadow:0 0 .4em var(--mag);min-height:1.2em}
 #go:disabled{cursor:inherit}
-#go:disabled .t{color:var(--cyan);text-shadow:0 0 .35em var(--cyan)}
+#go:disabled .t{color:#c9a2ff;text-shadow:0 0 .35em #b47bff}
 #go:not(:disabled) .t{animation:blinkE 1.6s ease-in-out infinite}
 @keyframes blinkE{0%,100%{opacity:1}50%{opacity:.72}}
 #go:not(:disabled):hover .t,#go:focus-visible .t{color:#e6d4ff}
@@ -1198,7 +1198,31 @@ async function buildHall() {
   add(new THREE.Mesh(wuv(pd), stone));
   const tym = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-PW / 2 + 1.4, 0.35), new THREE.Vector2(PW / 2 - 1.4, 0.35), new THREE.Vector2(0, PH - 0.75)]));
   { const uv = tym.attributes.uv, p = tym.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 9.6 + 0.5, p.getY(i) / 5.4); }
-  const tm = new THREE.Mesh(tym, stoneM(0x7a70b0, 0x0a0818, TX.mosaic)); tm.position.set(0, py, ZP + 0.42); add(tm);
+  const tm = new THREE.Mesh(tym, stoneM(0x5f5a92, 0x07060e, ashT)); tm.position.set(0, py, ZP + 0.42); add(tm); // plain stone, like the Pantheon's
+  { // the Pantheon look: raking cornices framing the triangle, rows of dentils under every cornice
+    const gs = [], zf = ZP + 0.4, L = Math.hypot(PW / 2, PH), ang = Math.atan2(PH, PW / 2);
+    for (const sx of [-1, 1]) {
+      const rot = sx * -ang, cx = sx * PW / 4, cy = py + PH / 2;
+      for (const [h, d, off, dz] of [[0.36, 0.7, 0.05, 0.35], [0.12, 0.5, -0.22, 0.25]]) {
+        const g = new THREE.BoxGeometry(L + 0.5, h, d); g.translate(0, off, 0); g.rotateZ(rot); g.translate(cx, cy, zf + dz - d / 2 + 0.1); gs.push(g);
+      }
+      const n = Math.floor((L - 1.2) / 0.32);
+      for (let i = 0; i < n; i++) {
+        const u = -L / 2 + 0.7 + i * 0.32, g = new THREE.BoxGeometry(0.15, 0.2, 0.22); g.translate(u, -0.42, 0); g.rotateZ(rot); g.translate(cx, cy, zf + 0.12); gs.push(g);
+      }
+    }
+    for (let x = -PW / 2 + 0.5; x <= PW / 2 - 0.5; x += 0.32) { const g = new THREE.BoxGeometry(0.15, 0.2, 0.3); g.translate(x, top + 2.52, ZP + 0.15); gs.push(g); }
+    for (let x = -PW / 2 + 1.2; x <= PW / 2 - 1.2; x += 0.32) { const g = new THREE.BoxGeometry(0.14, 0.16, 0.2); g.translate(x, py + 0.24, zf + 0.12); gs.push(g); }
+    add(new THREE.Mesh(wuv(mergeGeos(gs)), stone));
+  }
+  { // the inscription on the frieze, as on the Pantheon: barely there, carved into the stone in its own colour
+    const tx = canvasTex(2048, 256, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.font = `400 150px ${FF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(255,255,255,.07)'; g.fillText('laminae tenuissimae', w / 2, h / 2 + 4);
+      g.fillStyle = 'rgba(0,0,0,.26)'; g.fillText('laminae tenuissimae', w / 2, h / 2);
+    }, { mips: 1 });
+    plane(11.2, 1.4, new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }), 0, top + 1.87, ZP + 0.012, 0);
+  }
   const edge = (a, b, c) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), g = new THREE.BoxGeometry(L, 0.06, 0.06); g.rotateZ(Math.atan2(dy, dx)); g.translate((a[0] + b[0]) / 2, py + (a[1] + b[1]) / 2, ZP + 0.44); nn.push(tint(g, c)); };
 
   // torches on the cella wall: two between the columns on each side of the door; real warm light on the stone
@@ -1232,6 +1256,7 @@ async function buildHall() {
   add(new THREE.HemisphereLight(0x6a60b0, 0x040208, 0.26));
   // a soft lavender wash from the plaza up the whole front
   for (const x of [-8, 8]) { const w = new THREE.SpotLight(0xb0a8d8, 0.3, 60, 0.6, 0.8, 1.0); w.position.set(x, 0.3, 16); w.target.position.set(x * 0.4, ST + 5, ZC); add(w); add(w.target); }
+  { const w = new THREE.SpotLight(0xb8b0e0, 0.55, 70, 0.22, 0.9, 1.0); w.position.set(0, 0.3, 22); w.target.position.set(0, top + 4, ZP); add(w); add(w.target); } // a soft wash up to the pediment
   for (const [x, c] of [[-7, C.mag], [7, C.cyan]]) { const l = new THREE.PointLight(c, 1.1, 22, 1.4); l.position.set(x, ST + 3, -5.5); add(l); ptl.push([l, 1.1, x]); }
   for (const [x, c] of [[-9, C.cyan], [0, C.pur], [9, C.mag]]) { const l = new THREE.PointLight(c, 0.8, 18, 1.5); l.position.set(x, 0.6, 2.5); add(l); }
   { const l = new THREE.PointLight(0xa8a0d0, 0.7, 40, 1.2); l.position.set(0, 9, 12); add(l); }
