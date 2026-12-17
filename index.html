@@ -715,7 +715,7 @@ function door(c, n, d) {
     const wm = wallMat(0x2c1258), bk = P2(0, 0.92); box(w + 0.6, h + 0.4, 0.3, wm, bk[0], base + (h + 0.4) / 2, bk[2], ry);
   }
   if (d.locked) { const l0 = P2(-w / 2, -0.15), l1 = P2(w / 2, -0.15); segCol(l0[0], l0[2], l1[0], l1[2]); return; } // no room behind yet
-  S.doors.push({ c: d.tunnel ? [c[0] - n[0] * d.tunnel, c[1] - n[1] * d.tunnel] : c, n, w, to: d.to, base: d.y0 || 0 });
+  S.doors.push({ c: d.tunnel ? [c[0] - n[0] * d.tunnel, c[1] - n[1] * d.tunnel] : c, n, w, to: d.to, base: d.y0 || 0, reach: d.tunnel ? 1.6 : 0.6 });
 }
 
 // ---------- slides ----------
@@ -4466,7 +4466,7 @@ function tick(now) {
     if (l > 0.05) { P.bob += dt * (keys.shift ? 13 : 9); const st = Math.floor(P.bob / Math.PI); if (st !== P.lastStep) { P.lastStep = st; footstep(keys.shift); } }
     for (const d of S.doors) {
       const rx = P.x - d.c[0], rz = P.z - d.c[1], along = rx * d.n[1] - rz * d.n[0], dist = rx * d.n[0] + rz * d.n[1];
-      if (Math.abs(P.y - (d.base || 0)) < 1 && Math.abs(along) < d.w / 2 - 0.2 && dist < 0.6 && dist > -1) {
+      if (Math.abs(P.y - (d.base || 0)) < 1 && Math.abs(along) < d.w / 2 - 0.2 && dist < (d.reach || 0.6) && dist > -1) {
         const face = -Math.sin(P.yaw) * -d.n[0] + -Math.cos(P.yaw) * -d.n[1], into = dx * -d.n[0] + dz * -d.n[1];
         if (face > 0.42 && into > 0) { go(d.to, S.id); break; }
       }
