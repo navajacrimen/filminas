@@ -78,6 +78,9 @@ html.coarse #gsc{font-size:15px;max-height:30vh;width:min(560px,94vw)}
 #gover .b{color:#ff2bd6;text-shadow:0 0 .25em #ff2bd6,-3px 0 0 rgba(34,243,255,.55)}
 #gover i{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 2px,transparent 2px 5px),radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.75) 100%)}
 @keyframes goflick{0%,100%{filter:brightness(1)}48%{filter:brightness(.88)}50%{filter:brightness(1.15)}52%{filter:brightness(.95)}}
+
+#tsub{position:fixed;left:50%;bottom:13%;transform:translate(-50%,8px) scale(.96);z-index:50;max-width:min(860px,88vw);padding:.35em .95em;border-radius:12px;background:rgba(6,2,20,.55);font:400 clamp(18px,2.5vw,30px)/1.3 var(--cs);color:var(--sc,#22f3ff);text-shadow:0 0 .35em var(--sc,#22f3ff),0 2px 2px #000;text-align:center;pointer-events:none;opacity:0;transition:opacity 2s ease,transform .35s ease}
+#tsub.on{opacity:1;transform:translate(-50%,0) scale(1);transition:opacity .35s ease,transform .35s cubic-bezier(.2,1.6,.4,1)}
 </style>
 </head>
 <body>
@@ -3756,7 +3759,7 @@ async function go(id, from) {
   $('fade').classList.add('on'); loadDone = loadTotal = 0; showLoad();
   await wait(300);
   if (S) { scene.remove(S.group); dispose(S.group); }
-  tvStop(); closeVideo(); jukeStop(); walkMusic(false);
+  tvStop(); closeVideo(); jukeStop(); walkMusic(false); { const ts = document.getElementById('tsub'); if (ts) ts.remove(); }
   S = { id, group: new THREE.Group(), col: [], seg: [], seg0: [], seg1: [], circ: [], ledge: [], rails: [], railTop: 0, doors: [], pick: [], anim: [], recs: new Map(), room: null, floorY: null, bill: [] };
   P.y = 0; P.air = false; P.vy = 0;
   scene.add(S.group);
@@ -4367,6 +4370,35 @@ function trumanWorld(EX, ZB, pathMat) {
     if (tru.doorOpen) { const k = Math.min(1, (t - tru.door) / 1.6); doorP.rotation.y = -k * k * (3 - 2 * k) * 1.75; }
     if (tru.arrived && !GAME_OVER && P.z > ZW + 0.35) gameOver();
     walkMusic(P.z > WALK.start);
+  });
+
+  // ---- the speech: subtitles that pop up along the walk, evenly spaced, cyan and magenta in turn ----
+  const SUBS = ["Cuatro años, 2023 a 2026, en los que la pasé de más.", "La pasé de más haciendo estas columnas en este programa.", "Compartiendo con todas las personas que pasaron por toda mesa de stream en la que apareció alguna de estas filminas.", "Especialmente ustedes dos, Guiche y Anacleta, en este año tan maravilloso.", "Dos de las personas más talentosas con las que trabajé, pero también dos de las personas más talentosas de este bendito país.", "Y hablando de talento, la técnica. Sin ustedes nadie hubiese visto ninguna filmina o escuchado ningún video.", "Y si nadie hubiese oído, del otro lado, no quedaría nada más que decir."], SUB_BOAT = 'Pero no, porque algunas personas oyeron, y han sido muy amables conmigo.', SUB_TOP = 'Esas personas, si siguen el link o el QR que aparece en el cielo, pueden entrar al museo cuando quieran.', SUB_END = 'Gracias, personas, por estar del otro lado.';
+  const sub = document.createElement('div'); sub.id = 'tsub'; document.body.appendChild(sub);
+  let subN = 0, subT = 0;
+  const say = (txt, hold) => { sub.textContent = txt; const c = subN++ % 2 ? '#ff2bd6' : '#22f3ff'; sub.style.setProperty('--sc', c); sub.classList.remove('on'); void sub.offsetWidth; sub.classList.add('on'); clearTimeout(subT); if (hold) subT = setTimeout(() => sub.classList.remove('on'), hold); };
+  const zS0 = ZB + 1, zS1 = ZP1 - 12, marks = SUBS.map((_, i) => zS0 + i * (zS1 - zS0) / SUBS.length);
+  let si = -1, sBoat = false, sTop = false, sEnd = false;
+  // the QR in the sky, over the hidden door, with the address under it
+  const QRS = '1111111000110100111110111111110000010001011111010101000001101110101101100100011010111011011101011010110010000101110110111010100110001001101011101100000101001000110000010000011111111010101010101010111111100000000100110111011100000000101111100111111001010011111001100100011100010111101111000100101110101001010010011110000001001001011001110111110110101100101001110100010100000110010101100110111001001111110001010001111000011110001100011001000010110110011000010011001000110011100000000100000101100110000001100110010111111101011001001110111111011011011010010101001101111001010101010010101101100001101101111111101110000000011011000111010001111111111110001100011101101011100100000101011101010111000100101011101011110000010011111011110111010101100100111000001111101110101001101110101011111101000001000010000100011000101011111110101100100101011100100|29';
+  const qrTex = canvasTex(1024, 1240, (g, w, h) => {
+    const [bits, nS] = QRS.split('|'), n = +nS, cell = Math.floor(820 / n), ox = (w - cell * n) / 2, oy = 90;
+    g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(8,3,26,.86)'; if (g.roundRect) { g.beginPath(); g.roundRect(20, 20, w - 40, h - 40, 40); g.fill(); } else g.fillRect(20, 20, w - 40, h - 40);
+    g.fillStyle = '#ffffff'; g.fillRect(ox - cell * 2, oy - cell * 2, cell * (n + 4), cell * (n + 4));
+    g.fillStyle = '#0b0420'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (bits[y * n + x] === '1') g.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+    g.font = `400 52px ${FF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#22f3ff'; g.shadowBlur = 16; g.fillStyle = '#22f3ff';
+    g.fillText('navajacrimen.github.io/filminas', w / 2, h - 150);
+  });
+  const qrM = new THREE.MeshBasicMaterial({ map: qrTex, transparent: true, depthWrite: false, fog: false, opacity: 0 });
+  const qrP = new THREE.Mesh(new THREE.PlaneGeometry(22, 26.6), qrM); qrP.position.set(SG * DX, TOPY + 19, ZW - 70); qrP.visible = false; add(qrP); // floating in the sky over the sea, facing the landing
+  S.anim.push(t => {
+    if (GAME_OVER) { sub.classList.remove('on'); return; }
+    if (!tru.ride && !tru.arrived) { let i = si; while (i + 1 < SUBS.length && P.z >= marks[i + 1]) i++; if (i > si) { si = i; say(SUBS[i]); } }
+    if (tru.ride && !sBoat) { sBoat = true; say(SUB_BOAT); }
+    if (tru.arrived && !sTop && P.y >= TOPY - 0.1 && SG * P.x >= SX1 - 0.2) { sTop = true; say(SUB_TOP); qrP.visible = true; qrP.userData.t0 = t; }
+    if (qrP.visible) qrM.opacity = tru.doorOpen ? Math.max(0, qrM.opacity - 0.05) : Math.min(1, (t - qrP.userData.t0) / 1.5);
+    if (qrP.visible && tru.doorOpen && qrM.opacity <= 0) qrP.visible = false;
+    if (tru.doorOpen && !sEnd) { sEnd = true; say(SUB_END, 5000); }
   });
   // once ashore at the wall: the ledge and the stairs are all there is
   S.truWalls = () => { const X = v => SG * v; segCol(X(LX0), ZW - SD, X(LX1), ZW - SD); segCol(X(LX0), ZW - SD, X(LX0), ZW); segCol(X(LX1), ZW - SD, X(LX1), ZW); segCol(X(LX0), ZW - 0.05, X(DX) + DW / 2, ZW - 0.05); segCol(X(DX) - DW / 2, ZW - 0.05, X(LX1), ZW - 0.05); S.seg.push(doorSeg); };
