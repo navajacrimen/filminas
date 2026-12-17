@@ -1748,8 +1748,17 @@ const VLIST = {"2023":[["1",43],["2",169],["6",43],["6a",169],["8",169],["9",169
 const VHOLD = document.createElement('div'); VHOLD.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1'; document.body.appendChild(VHOLD);
 function domVid(v) { v.style.cssText = 'width:2px;height:2px'; VHOLD.appendChild(v); return v; }
 // a video picture is sent to the graphics card only when the video has a new frame, not on every screen frame
-function vidTex(v) { const t = new THREE.VideoTexture(v); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
-  if (v.requestVideoFrameCallback) { t.update = () => {}; let k = 0; const f = () => { if (!COARSE || (k++ & 1) === 0) t.needsUpdate = true; v.requestVideoFrameCallback(f); }; /* phones: every other frame, half the uploads */ v.requestVideoFrameCallback(f); v.addEventListener('loadeddata', () => { t.needsUpdate = true; }); }
+function vidTex(v, big) {
+  if (COARSE) { // phones: the video is first shrunk into a small canvas (the browser does that on the GPU) and only that small picture is uploaded, every other frame
+    const c = document.createElement('canvas'); c.width = 384; c.height = 288; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
+    let k = 0; const grab = () => { if (v.readyState < 2) return; const hh = big ? 360 : 288, w = Math.round(hh * (v.videoWidth >= v.videoHeight * 1.5 ? 16 / 9 : 4 / 3)); if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; } try { g.drawImage(v, 0, 0, c.width, c.height); t.needsUpdate = true; } catch (e) {} };
+    if (v.requestVideoFrameCallback) { const f = () => { if ((k++ & 1) === 0) grab(); v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); }
+    else { const f = () => { if (!v.getAttribute('src')) return; if ((k++ % 3) === 0) grab(); requestAnimationFrame(f); }; v.addEventListener('playing', () => requestAnimationFrame(f), { once: true }); }
+    v.addEventListener('loadeddata', grab);
+    return t;
+  }
+  const t = new THREE.VideoTexture(v); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
+  if (v.requestVideoFrameCallback) { t.update = () => {}; const f = () => { t.needsUpdate = true; v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); v.addEventListener('loadeddata', () => { t.needsUpdate = true; }); }
   return t; }
 const VDIR = 'v/', TVV = { vid: null, key: null, list: null, ch: 0, ok: true };
 window.__TVV = TVV;
@@ -2478,7 +2487,7 @@ function cinemaHall() {
   const trStart = () => {
     trStop(); const v = trV = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.muted = COARSE; if (COARSE) { v.defaultMuted = true; v.setAttribute('muted', ''); }
     domVid(v); v.src = VDIR + (COARSE ? 'eec/trailer3_m.mp4' : 'eec/trailer3.mp4');
-    const vtx = vidTex(v); v.addEventListener('playing', () => { if (trV === v) smat.uniforms.map.value = vtx; }, { once: true }); // the screen shows the video itself
+    const vtx = vidTex(v, 1); v.addEventListener('playing', () => { if (trV === v) smat.uniforms.map.value = vtx; }, { once: true }); // the screen shows the video itself
     v.addEventListener('ended', () => { if (trV === v) { trStop(); idle(); } });
     v.addEventListener('error', () => { if (trV !== v) return; if (v.getAttribute('src').indexOf('_m.mp4') >= 0) { v.src = VDIR + 'eec/trailer3.mp4'; v.play().catch(() => {}); return; } trStop(); idle(); });
     const p = v.play(); if (p && p.catch) p.catch(() => { if (trV !== v) return; v.muted = true; if (trMu) trMu.classList.add('off'); v.play().catch(() => {}); });
