@@ -1903,9 +1903,9 @@ function openVideo() {
     ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;cursor:pointer';
     ov.innerHTML = '<canvas width="1280" height="720" style="max-width:100%;max-height:100%;aspect-ratio:16/9;image-rendering:auto"></canvas><div style="position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 4px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75))"></div>';
     document.body.appendChild(ov);
-    ov.addEventListener('click', () => { closeVideo(); relock(); });
+    ov.addEventListener('click', () => { if (performance.now() - (ov._t || 0) < 500) return; closeVideo(); relock(); });
   }
-  ov.hidden = false; ov.style.display = 'flex';
+  ov.hidden = false; ov.style.display = 'flex'; ov._t = performance.now();
   if (document.pointerLockElement) document.exitPointerLock();
   const g = ov.querySelector('canvas').getContext('2d'), t0 = performance.now();
   VID.open = true;
@@ -1935,7 +1935,7 @@ function openRealVideo() {
     v.loop = true; v.setAttribute('playsinline', '');
     const paint = () => { mu.innerHTML = v.muted ? SPK_OFF : SPK_ON; mu.classList.toggle('off', v.muted); };
     mu.addEventListener('click', e => { e.stopPropagation(); v.muted = !v.muted; paint(); }); ov._paint = paint;
-    ov.addEventListener('click', e => { if (e.target === ov || e.target.tagName === 'I') { closeVideo(); relock(); } }); // a click outside the picture closes it
+    ov.addEventListener('click', e => { if (performance.now() - (ov._t || 0) < 500) return; if (e.target === ov || e.target.tagName === 'I') { closeVideo(); relock(); } }); // the tap that opened it also sends a click a moment later: ignore that one // a click outside the picture closes it
     v.addEventListener('click', e => e.stopPropagation());
     ov.addEventListener('contextmenu', e => { e.preventDefault(); closeVideo(); relock(); });
     const bk = ov.querySelector('.bk'); if (bk) bk.addEventListener('click', e => { e.stopPropagation(); closeVideo(); });
@@ -1947,7 +1947,7 @@ function openRealVideo() {
   const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; ov._paint(); v.play().catch(() => {}); }); // if the browser refuses sound, start muted
   if (TVV.vid) TVV.vid.pause();
   if (SND.ctx) { SND.out.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.1); if (SND.songG) SND.songG.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.1); }
-  ov.style.display = 'flex'; VID.open = true;
+  ov.style.display = 'flex'; VID.open = true; ov._t = performance.now();
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function closeRealVideo() {
@@ -4129,7 +4129,7 @@ function sheet(url) {
 function openLb(ci, fi) {
   if (!S.room) return;
   if (document.pointerLockElement) document.exitPointerLock();
-  cur = { ci, fi }; $('lb').hidden = false; $('hint').hidden = true; drawLb();
+  cur = { ci, fi }; $('lb').hidden = false; LB_OPEN_T = performance.now(); $('hint').hidden = true; drawLb();
 }
 async function drawLb() {
   const { ci, fi } = cur, c = COLS[ci];
@@ -4488,12 +4488,13 @@ const SHIRTS = [['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACq
 function shirtPick(i) { if (S && S.shirtPick) S.shirtPick(i); }
 function relock() { if (COARSE || !S || document.pointerLockElement || ARC.on) return; try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 let lbShut = 0; // when the slide viewer last closed: the same right click must not also step back in the database
+let LB_OPEN_T = 0;
 function closeLb() { const was = !$('lb').hidden; $('lb').hidden = true; cur = null; if (was) { lbShut = performance.now(); relock(); } }
 $('lbP').onclick = () => step(-1); $('lbN').onclick = () => step(1);
 // close with right click or Esc; on touch screens a tap outside the slide
 $('lb').addEventListener('contextmenu', e => e.preventDefault());
 $('lb').addEventListener('mousedown', e => { if (e.button === 2) { e.preventDefault(); closeLb(); } });
-$('lb').addEventListener('click', e => { if (COARSE && e.target.id === 'lb') closeLb(); });
+$('lb').addEventListener('click', e => { if (COARSE && e.target.id === 'lb' && performance.now() - LB_OPEN_T > 500) closeLb(); });
 
 // ---------- información: a dark little room, one desk, one computer, one light from above ----------
 async function buildInfo() {
@@ -4578,7 +4579,7 @@ function navajaModel() {
   const tl = (u, near) => new Promise((res, rej) => new THREE.TextureLoader().load(u, t => { t.flipY = false; if (near) { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; } res(t); }, undefined, rej));
   return Promise.all([fetch('mdl/navaja.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject()), tl('mdl/navaja.jpg'), tl('mdl/navaja_l.png', 1)]).then(([buf, tex, lab]) => {
     const hd = new Uint32Array(buf, 0, 2), n = hd[0], ni = hd[1]; let o = 8;
-    const ps = new Int16Array(buf, o, n * 3); o += n * 6; const ns = new Int8Array(buf, o, n * 3); o += n * 3; const us = new Uint16Array(buf, o, n * 2); o += n * 4; const ix = new Uint16Array(buf, o, ni);
+    const ps = new Int16Array(buf, o, n * 3); o += n * 6; const ns = new Int8Array(buf, o, n * 3); o += n * 3; o += o % 2; const us = new Uint16Array(buf, o, n * 2); o += n * 4; const ix = new Uint16Array(buf, o, ni);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(ps, v => v / 300), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(ns, v => v / 127), 3));
@@ -4586,7 +4587,7 @@ function navajaModel() {
     g.setIndex(new THREE.BufferAttribute(ix, 1));
     tex.anisotropy = MAXANI;
     const U = { uLab: { value: lab }, uShirt: { value: null }, uMode: { value: 0 }, uSkin: { value: new THREE.Color(0.77, 0.62, 0.58) } };
-    const mat = new THREE.MeshLambertMaterial({ map: tex });
+    const mat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
     mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
       sh.vertexShader = 'varying vec3 vOP; varying vec3 vON;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOP = position; vON = normal;');
       sh.fragmentShader = 'uniform sampler2D uLab; uniform sampler2D uShirt; uniform float uMode; uniform vec3 uSkin; varying vec3 vOP; varying vec3 vON;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
@@ -4614,8 +4615,18 @@ function navajaModel() {
       const so = new THREE.Mesh(new THREE.BoxGeometry(9.8, 1.6, 26.5), sole); so.position.set(0, -7.4, 3.6); ft.add(so);
       legs.push({ hip, knee });
     }
+    // the forearms hang from the elbows (the scan had them crossed): sweater sleeve with its black cuff, or bare arm under a tee
+    const sleeveM = new THREE.MeshLambertMaterial({ color: 0xa8222a }), cuffM = new THREE.MeshLambertMaterial({ color: 0x1a1216 }), skinM = new THREE.MeshLambertMaterial({ color: 0xc49c92 });
+    const arms = [];
+    for (const [ex, ez, sd] of [[-17.6, -0.6, -1], [17.0, 0.6, 1]]) {
+      const el = new THREE.Group(); el.position.set(ex, 47, ez); body.add(el);
+      const fa = new THREE.Mesh(loft([[3, 4.2, 4.4], [-6, 4.0, 4.0], [-20, 3.1, 3.1]]), sleeveM); el.add(fa);
+      const cf = new THREE.Mesh(loft([[-19.5, 3.3, 3.3], [-25, 3.0, 3.0]]), cuffM); el.add(cf);
+      const hd2 = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), skinM); hd2.scale.set(2.2, 5.2, 1.5); hd2.position.set(sd * 0.3, -29, 0.4); hd2.rotation.y = sd * 0.25; el.add(hd2);
+      el.rotation.z = sd * 0.05; arms.push({ el, fa, cf });
+    }
     root.traverse(m => m.layers.set(1));
-    return { root, body, legs, setShirt: t => { U.uShirt.value = t; U.uMode.value = t ? 1 : 0; } };
+    return { root, body, legs, arms, setShirt: t => { U.uShirt.value = t; U.uMode.value = t ? 1 : 0; for (const a of arms) { a.fa.material = t ? skinM : sleeveM; a.cf.material = t ? skinM : cuffM; } } };
   });
 }
 async function buildCamarin() {
@@ -4679,6 +4690,7 @@ async function buildCamarin() {
         const wk = Math.min(1, sp / 1.5); ph += dt * (2 + sp * 1.6); const s = Math.sin(ph);
         NV.legs[0].hip.rotation.x = -s * 0.42 * wk; NV.legs[1].hip.rotation.x = s * 0.42 * wk;
         NV.legs[0].knee.rotation.x = Math.max(0, Math.sin(ph - 1.3)) * 0.75 * wk; NV.legs[1].knee.rotation.x = Math.max(0, -Math.sin(ph - 1.3)) * 0.75 * wk;
+        NV.arms[0].el.rotation.x = s * 0.22 * wk - 0.04; NV.arms[1].el.rotation.x = -s * 0.22 * wk - 0.04; // arms swing opposite to the legs, just a little
         const nod = mode === 'saludar' ? Math.sin(Math.min(1, (t - wave) / 1.2) * Math.PI) * 0.07 : 0;
         NV.body.position.y = 80 * 1.75 / 180 + Math.abs(Math.cos(ph)) * 0.025 * wk + Math.sin(t * 1.6) * 0.002 * (1 - wk);
         NV.body.rotation.set(nod + 0.03 * wk, 0, Math.sin(ph) * 0.025 * wk);
