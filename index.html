@@ -4350,10 +4350,11 @@ function trumanWorld(EX, ZB, pathMat) {
   const fogC = new THREE.Color(), HOR = new THREE.Color(0.55, 0.62, 0.76);
   const mus = new THREE.Sprite(new THREE.SpriteMaterial({ map: museumFar(), transparent: true, depthWrite: false, fog: false })); mus.visible = false; add(mus);
   const MV = new THREE.Vector3(), MT = new THREE.Vector3(0, 4.5, -10);
-  S.anim.push(() => { const D = cam.position.distanceTo(MT); mus.visible = D > 240; if (!mus.visible) return; MV.subVectors(MT, cam.position).normalize(); const R = 300; mus.position.copy(cam.position).addScaledVector(MV, R); const s2 = 30 * R / D; mus.scale.set(s2, s2 / 2, 1); mus.material.opacity = Math.min(1, (D - 240) / 60); });
+  S.anim.push(() => { const D = cam.position.distanceTo(MT); mus.visible = D > 240; if (!mus.visible) return; MV.subVectors(MT, cam.position).normalize(); const R = 300; mus.position.copy(cam.position).addScaledVector(MV, R); const s2 = 30 * R / D; mus.scale.set(s2, s2 / 2, 1); mus.material.opacity = Math.min(0.85, (D - 240) / 60); });
   const baseFloor = S.floorY;
   S.floorY = (x, z, cy) => {
     if (tru.ride) return WY + 0.12;
+    if (tru.land) return P.y;
     if (tru.arrived && z > ZW - SD - 0.2) { const xs = SG * x; if (xs < SX0) return LY; if (xs < SX1) return LY + Math.min(NSt, Math.ceil((xs - SX0) / RUN)) * RISE; return TOPY; }
     return baseFloor ? baseFloor(x, z, cy) : 0;
   };
@@ -4366,10 +4367,16 @@ function trumanWorld(EX, ZB, pathMat) {
     if (tru.ride) { // the crossing: slow out, slow in, a gentle swell
       const k = Math.min(1, (t - tru.ride.t0) / tru.ride.dur), s = k * k * (3 - 2 * k), z = ZP1 + 3.4 + (ZW - 2.6 - ZP1 - 3.4) * s; rope.visible = false;
       boat.position.set(Math.sin(t * 0.4) * 0.15, WY + Math.sin(t * 1.2) * 0.06, z); boat.rotation.z = Math.sin(t * 0.9) * 0.03; P.x = boat.position.x; P.z = z - 0.2;
-      if (k >= 1) { tru.ride = null; tru.arrived = true; P.x = 0; P.z = ZW - 0.9; P.y = LY; P.yaw = SG > 0 ? -Math.PI / 2 : Math.PI / 2; P.pitch = 0.08; }
+      if (k >= 1) { tru.ride = null; tru.arrived = true; tru.land = { t0: t, x: P.x, z: P.z, y: P.y, yaw: P.yaw, pitch: P.pitch, ty: SG > 0 ? -Math.PI / 2 : Math.PI / 2 }; }
     }
     { const rv = tru.arrived ? 1 : tru.ride ? (q => Math.pow(q * q * q * (q * (q * 6 - 15) + 10), 1.6))(Math.max(0, Math.min(1, ((t - tru.ride.t0) / tru.ride.dur - 0.3) / 0.7))) : 0; // stairs and door only show as you reach the wall
       if (rv !== tru.rv) { tru.rv = rv; const on = rv > 0; stairs.visible = doorP.visible = on; stM.opacity = dpm.opacity = rv; stM.transparent = dpm.transparent = rv < 1; doorP.children.forEach(c => { if (c.material && c.material !== dpm) { c.material.transparent = true; c.material.opacity = rv; } }); } }
+    if (tru.land) { // stepping off the boat onto the ledge, slowly, turning toward the stairs
+      const L = tru.land, k = Math.min(1, (t - L.t0) / 2.2), e = k * k * (3 - 2 * k), lift = Math.sin(Math.PI * Math.min(1, k * 1.2)) * 0.12;
+      let dy = ((L.ty - L.yaw) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+      P.x = L.x + (0 - L.x) * e; P.z = L.z + (ZW - 0.9 - L.z) * e; P.y = L.y + (LY - L.y) * e + lift; P.yaw = L.yaw + dy * e; P.pitch = L.pitch + (0.08 - L.pitch) * e;
+      if (k >= 1) tru.land = null;
+    }
     if (tru.doorOpen) { const k = Math.min(1, (t - tru.door) / 1.6); doorP.rotation.y = -k * k * (3 - 2 * k) * 1.75; }
     if (tru.arrived && !GAME_OVER && P.z > ZW + 0.35) gameOver();
     walkMusic(P.z > WALK.start);
@@ -4379,7 +4386,7 @@ function trumanWorld(EX, ZB, pathMat) {
   const SUBS = ["Cuatro años, 2023 a 2026, en los que la pasé de más.", "La pasé de más haciendo estas columnas en este programa.", "Compartiendo con todas las personas que pasaron por toda mesa de stream en la que apareció alguna de estas filminas.", "Especialmente ustedes dos, Guiche y Anacleta, en este año tan maravilloso.", "Dos de las personas más talentosas con las que trabajé, pero también dos de las personas más talentosas de este bendito país.", "Y hablando de talento, la técnica. Sin ustedes nadie hubiese visto ninguna filmina o escuchado ningún video.", "Y si nadie hubiese oído, del otro lado, no quedaría nada más que decir."], SUB_BOAT = 'Pero no, porque algunas personas oyeron, y han sido muy amables conmigo.', SUB_TOP = 'Esas personas, si siguen el link o el QR que aparece en el cielo, pueden entrar al museo cuando quieran.', SUB_END = 'Gracias, personas, por estar del otro lado.';
   const sub = document.createElement('div'); sub.id = 'tsub'; document.body.appendChild(sub);
   let subN = 0, subT = 0;
-  const say = (txt, hold) => { sub.textContent = txt; const c = subN++ % 2 ? '#ff2bd6' : '#22f3ff'; sub.style.setProperty('--sc', c); sub.classList.remove('on'); void sub.offsetWidth; sub.classList.add('on'); clearTimeout(subT); if (hold) subT = setTimeout(() => sub.classList.remove('on'), hold); };
+  const say = () => {}; const say0 = (txt, hold) => { sub.textContent = txt; const c = subN++ % 2 ? '#ff2bd6' : '#22f3ff'; sub.style.setProperty('--sc', c); sub.classList.remove('on'); void sub.offsetWidth; sub.classList.add('on'); clearTimeout(subT); if (hold) subT = setTimeout(() => sub.classList.remove('on'), hold); };
   const zS0 = ZB + 1, zS1 = ZP1 - 12, marks = SUBS.map((_, i) => zS0 + i * (zS1 - zS0) / SUBS.length);
   let si = -1, sBoat = false, sTop = false, sEnd = false;
   // the QR in the sky, over the hidden door, with the address under it
@@ -4417,19 +4424,16 @@ function walkMusic(on) {
   if (WALK.g) WALK.g.gain.setTargetAtTime(on && SND.on !== false ? 0.0228 : 0, SND.ctx.currentTime, on ? 1.2 : 0.4); // camino.m4a levelled to -18 LUFS
   if (!on) setTimeout(() => { if (!WALK.on && WALK.a) WALK.a.pause(); }, 1500);
 }
-function museumFar() { // the temple, as you'd make it out from the end of the world: a dark front, a lit pediment, the static glowing in its door
+function museumFar() { // the temple from the end of the world: a dark shape, a faint violet rim, the door's static a small glow
   return canvasTex(512, 256, (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    const glow = g.createRadialGradient(w / 2, h * 0.62, 10, w / 2, h * 0.62, w * 0.55); glow.addColorStop(0, 'rgba(150,90,255,.12)'); glow.addColorStop(1, 'rgba(150,90,255,0)'); g.fillStyle = glow; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#2a2050'; g.beginPath(); g.moveTo(w * 0.17, h * 0.42); g.lineTo(w * 0.5, h * 0.16); g.lineTo(w * 0.83, h * 0.42); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(190,160,255,.9)'; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#231b44'; g.fillRect(w * 0.18, h * 0.42, w * 0.64, h * 0.08);
-    for (let i = 0; i < 6; i++) { const x = w * (0.22 + i * 0.112); g.fillStyle = '#3a2f6e'; g.fillRect(x - 7, h * 0.5, 14, h * 0.34); }
-    g.fillStyle = '#120c26'; g.fillRect(w * 0.2, h * 0.5, w * 0.6, h * 0.34);
-    for (let i = 0; i < 6; i++) { const x = w * (0.22 + i * 0.112); g.fillStyle = '#4a3c88'; g.fillRect(x - 6, h * 0.5, 12, h * 0.34); }
-    g.fillStyle = '#e8e0ff'; g.shadowColor = '#b48cff'; g.shadowBlur = 18; g.fillRect(w * 0.47, h * 0.6, w * 0.06, h * 0.24); g.shadowBlur = 0;
-    for (const x of [0.39, 0.61]) { g.fillStyle = '#ffb060'; g.shadowColor = '#ff9030'; g.shadowBlur = 10; g.fillRect(w * x - 2, h * 0.66, 4, 6); g.shadowBlur = 0; }
-    g.fillStyle = '#2c2456'; g.fillRect(w * 0.14, h * 0.84, w * 0.72, h * 0.04);
+    const pg = () => { g.beginPath(); g.moveTo(w * 0.2, h * 0.44); g.lineTo(w * 0.5, h * 0.22); g.lineTo(w * 0.8, h * 0.44); g.closePath(); };
+    g.fillStyle = '#100b1e'; pg(); g.fill(); g.strokeStyle = 'rgba(150,120,220,.35)'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#0d0918'; g.fillRect(w * 0.21, h * 0.44, w * 0.58, h * 0.4);
+    for (let i = 0; i < 6; i++) { const x = w * (0.245 + i * 0.102); g.fillStyle = '#1a1430'; g.fillRect(x - 5, h * 0.5, 10, h * 0.32); }
+    const dg = g.createRadialGradient(w / 2, h * 0.72, 2, w / 2, h * 0.72, 40); dg.addColorStop(0, 'rgba(220,210,255,.85)'); dg.addColorStop(1, 'rgba(160,120,255,0)'); g.fillStyle = dg; g.fillRect(w / 2 - 40, h * 0.6, 80, h * 0.3);
+    g.fillStyle = 'rgba(230,224,255,.9)'; g.fillRect(w * 0.488, h * 0.64, w * 0.024, h * 0.18);
+    for (const x of [0.4, 0.6]) { g.fillStyle = 'rgba(255,170,90,.8)'; g.fillRect(w * x - 1.5, h * 0.68, 3, 4); }
   });
 }
 function gameOver() {
@@ -4891,7 +4895,7 @@ function tick(now) {
   if (S && !busy && !ARC.on && !TLOPEN && $('lb').hidden && $('map').hidden && !GS.dlg && !($('holis') && !$('holis').hidden)) {
     let f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y;
     let s = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x;
-    if (S.tru && S.tru.ride) f = s = 0;
+    if (S.tru && (S.tru.ride || S.tru.land)) f = s = 0;
     if (S.seat) { f = s = 0; if (S.seat.tw) seatTween(t); else if (COARSE && Math.hypot(joy.x, joy.y) > 0.5) standUp(); }
     if (keys.arrowleft) P.yaw += 2 * dt; if (keys.arrowright) P.yaw -= 2 * dt;
     const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
