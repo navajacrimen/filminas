@@ -4108,7 +4108,7 @@ function gscPaint() {
   el.classList.add('f'); el._i = GS.idx;
   setTimeout(() => { el.textContent = GUION[GS.idx] || ''; el.scrollTop = 0; el.classList.remove('f'); }, 220);
 }
-function guionGrab() { if (GS.has) return; GS.has = true; invPaint(); sfxHolo(true); holoMsg('obtuviste\n"guión de la maldición del guionista perdido"', 3400, null, 'sm'); if (S.guionPile) S.guionPile.visible = false; }
+function guionGrab() { if (GS.has) return; GS.has = true; invPaint(); sfxHolo(true); holoMsg('obtuviste\nguión de "la maldición del guionista perdido"', 3400, null, 'sm'); if (S.guionPile) S.guionPile.visible = false; }
 function guionMic() {
   if (!GS.has || GS.on) return;
   holoMsg('¿usar guión con micrófono?', 0, [['sí', () => { GS.on = true; GS.show = true; invPaint(); sfxHolo(true); }], ['no', () => holoMsg('weno', 1600)]]);
