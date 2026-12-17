@@ -3043,7 +3043,7 @@ function playJuke() { // the costa jukebox: one song after another, heard by pro
   JUKE.audio.src = JUKE.songs[JUKE.i % JUKE.songs.length]; const p = JUKE.audio.play(); if (p && p.catch) p.catch(() => {});
 }
 // loudness: at most twice the sea (+6 dB over it), fading to a whisper at the way in
-const JUKE_MAX = 0.0228, JUKE_MIN_DB = -20;
+const JUKE_MAX = 0.02964, JUKE_MIN_DB = -20;
 function jukeVol() {
   if (!JUKE.g || !SND.ctx) return;
   const d = Math.hypot(P.x - JUKE.x, P.z - JUKE.z); if (!JUKE.far) JUKE.far = Math.max(4, d);
