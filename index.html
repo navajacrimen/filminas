@@ -4240,25 +4240,26 @@ vec3 skyBase(vec3 d){
   float cl = smoothstep(.52, .86, tfbm(q));
   return mix(c, vec3(.98, .96, .97), cl * smoothstep(0., .06, y) * .85);
 }
-vec3 skyc(vec3 d, vec3 eye){
+vec3 skyc0(vec3 d, vec3 eye);
+vec3 skyc(vec3 d, vec3 eye){ if (d.y < 0.) return mix(vec3(.06, .17, .3) * uDay, skyc0(vec3(d.x, -d.y, d.z), eye), .9); return skyc0(d, eye); }
+vec3 skyc0(vec3 d, vec3 eye){
   vec3 c = skyBase(d);
-  vec2 hd = normalize(d.xz + 1e-5); float back = smoothstep(.15, .9, -hd.y) * (1. - smoothstep(-.05, .45, d.y)); // toward the museum: the dark
+  vec2 hd = normalize(d.xz + 1e-5); float back = smoothstep(-.04, .9, -hd.y) * (1. - smoothstep(-.05, .55, d.y)); // toward the museum: the dark
   c = mix(c, vec3(0.), back * .95);
-  vec3 md = normalize(uMus - eye); float a = acos(clamp(dot(d, md), -1., 1.)); c += vec3(.62, .38, 1.) * exp(-a * a * 9000.) * 1.6; // and its violet spark
-  if (d.y < 0.) c = mix(c, vec3(.2, .3, .45), .35);
+  vec3 md = normalize(uMus - eye); float a = acos(clamp(dot(d, md), -1., 1.)); c += vec3(.55, .36, 1.) * exp(-a * a * 30000.) * .6; // and its violet spark
   return c * uDay;
 }`;
 function trumanWorld(EX, ZB, pathMat) {
   const { Z0, ZP0, ZP1, ZW, WY } = TRU, tru = S.tru = { u: 0, ride: null, door: 0, doorOpen: false };
   const U = { uDay: { value: 0 }, uT: { value: 0 }, uMus: { value: new THREE.Vector3(0, 6, -6) } };
   // the path carries on into the dark, on a low causeway, and turns into a wooden pier
-  const extM = new THREE.ShaderMaterial({ uniforms: { time: pathMat.uniforms.time, uDay: U.uDay, zs: { value: ZP0 - 110 }, ze: { value: ZP0 + 6 } }, extensions: { derivatives: true },
+  const extM = new THREE.ShaderMaterial({ uniforms: { time: pathMat.uniforms.time, uDay: U.uDay, zs: { value: ZP0 - 210 }, ze: { value: ZP0 + 10 } }, extensions: { derivatives: true },
     vertexShader: 'varying vec2 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader: `uniform float time,uDay,zs,ze;varying vec2 vP;
       vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
       void main(){
-        float k=smoothstep(zs,ze,vP.y);                        // bricks slowly turn into planks
-        float bw=mix(.52,5.3,k),bh=mix(.26,.22,k),row=floor(vP.y/bh),off=mod(row,2.)*.5*bw;
+        float k=clamp((vP.y-zs)/(ze-zs),0.,1.);k=k*k*k*(k*(k*6.-15.)+10.); // bricks very slowly turn into planks
+        float bw=mix(.52,${(EX * 2).toFixed(2)},k),bh=mix(.26,.22,k),row=floor(vP.y/bh),off=mod(row,2.)*.5*bw*(1.-k); // planks end edge to edge, symmetric
         float xx=vP.x+bw*.5+off,lx=mod(xx,bw),lz=vP.y-row*bh; vec2 id=vec2(floor(xx/bw),row);
         float m=min(min(lx,bw-lx),min(lz,bh-lz)),aa=fwidth(m)*1.3+.001,gap=smoothstep(.018,.018+aa,m),rim=1.-smoothstep(.018,.07,m);
         vec2 r=h2(id+3.7);
@@ -4266,12 +4267,12 @@ function trumanWorld(EX, ZB, pathMat) {
         vec3 cW=vec3(.70,.54,.39)*(.82+r.x*.3)*(.93+.07*sin(vP.x*9.+r.y*6.));
         float wave=.62+.38*sin(time*1.6+vP.y*.42),side=smoothstep(${EX.toFixed(2)},${(EX - 0.25).toFixed(2)},abs(vP.x));
         vec3 night=cP*side*gap*(.26+rim*.5)*wave*.48;
-        vec3 day=mix(cP*.5,cW,k)*gap*(.3+.75*uDay);
+        vec3 day=mix(cP*.5,cW,k)*mix(.45,1.,gap)*(.3+.75*uDay);
         gl_FragColor=vec4(mix(night,day,clamp(max(k*uDay*1.4,uDay*.85),0.,1.)),1.);
       }` });
   const ext = new THREE.Mesh(new THREE.PlaneGeometry(EX * 2, ZP1 - ZB + 1).rotateX(-Math.PI / 2), extM); ext.position.set(0, 0.02, (ZB + ZP1) / 2 - 0.5); ext.frustumCulled = false; add(ext);
-  const cw = ps1(new THREE.MeshLambertMaterial({ color: 0x241e36 }));
-  box(EX * 2 + 0.3, 3, ZP0 - 55, cw, 0, -1.52, (55 + ZP0) / 2);
+  const cw = ps1(new THREE.MeshLambertMaterial({ color: 0x2a2228 }));
+  box(EX * 2, 3, ZP1 - 55, cw, 0, -1.52, (55 + ZP1) / 2);
   segCol(-EX, ZB, -EX, ZP0); segCol(EX, ZB, EX, ZP0);
   // the pier: weathered planks, white rails, piles into the water
   const PW = EX;
@@ -4280,7 +4281,7 @@ function trumanWorld(EX, ZB, pathMat) {
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(PW * 2, ZP1 - ZP0).rotateX(-Math.PI / 2), ps1(new THREE.MeshLambertMaterial({ map: wood }))); deck.position.set(0, 0.03, (ZP0 + ZP1) / 2);
   const pr = [], wh = 0xe9e6dc;
   for (let z = ZP0 + 1; z <= ZP1; z += 3) for (const sx of [-1, 1]) pr.push(bx(0.22, -WY + 1.4, 0.22, sx * (PW - 0.1), (WY - 1.4) / 2, z, 0, 0x3a2a1e));
-  for (const sx of [-1, 1]) pr.push(bx(0.16, 0.22, ZP1 - ZP0, sx * PW, -0.13, (ZP0 + ZP1) / 2, 0, 0x4a3424)); pr.push(bx(PW * 2, 0.12, ZP1 - ZP0, 0, -0.06, (ZP0 + ZP1) / 2, 0, 0x5a4030));
+
   add(new THREE.Mesh(mergeGeos(pr), ps1(new THREE.MeshLambertMaterial({ vertexColors: true }))));
   segCol(-PW + 0.15, ZP0, -PW + 0.15, ZP1); segCol(PW - 0.15, ZP0, PW - 0.15, ZP1); segCol(-EX, ZP0, -PW + 0.15, ZP0); segCol(PW - 0.15, ZP0, EX, ZP0); segCol(-PW, ZP1, PW, ZP1);
   // a light at the very end: from the museum, a speck in the dark
@@ -4291,7 +4292,7 @@ function trumanWorld(EX, ZB, pathMat) {
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: SKY_GLSL + 'varying vec3 vW; void main(){ vec3 d = normalize(vW - cameraPosition); gl_FragColor = vec4(skyc(d, cameraPosition), 1.); }' }));
   sky.renderOrder = -10; sky.frustumCulled = false; add(sky);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(2400, ZW - 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: U, fog: false,
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(830, 830, 8, 8).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: U, fog: false,
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: SKY_GLSL + `varying vec3 vW; void main(){
       vec3 v = normalize(vW - cameraPosition); vec2 p = vW.xz; float t = uT;
@@ -4300,7 +4301,7 @@ function trumanWorld(EX, ZB, pathMat) {
       float fr = .45 + .5 * pow(1. - max(dot(-v, n), 0.), 3.);
       vec3 c = mix(vec3(.06, .17, .3) * uDay, skyc(r, cameraPosition), fr);
       gl_FragColor = vec4(c, 1.); }` }));
-  sea.position.set(0, WY, (40 + ZW) / 2); add(sea);
+  sea.position.set(0, WY, 300); add(sea); sea.frustumCulled = false; S.anim.push(() => { sea.position.x = cam.position.x; sea.position.z = Math.min(cam.position.z, ZW - 415); });
   // the boat, waiting at the end of the pier
   const boat = new THREE.Group(); boat.position.set(0, WY, ZP1 + 1.9); add(boat);
   { const hm = ps1(new THREE.MeshLambertMaterial({ color: 0xe8e2d4, side: THREE.DoubleSide })), wm = ps1(new THREE.MeshLambertMaterial({ map: wood, side: THREE.DoubleSide }));
@@ -4309,7 +4310,7 @@ function trumanWorld(EX, ZB, pathMat) {
     for (const zz of [-0.7, 0.6]) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.05, 0.3), wm); st.position.set(0, 0.36, zz); boat.add(st); }
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.8).rotateX(-Math.PI / 2), wm); fl.position.y = 0.08; boat.add(fl);
     const hit = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.4, 3.4), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.6; boat.add(hit);
-    hit.userData = { act: () => { if (tru.ride || tru.arrived) return; tru.ride = { t0: performance.now() / 1000, dur: 10 }; sfxHolo(true); } }; S.pick.push(hit); }
+    hit.userData = { act: () => { if (tru.ride || tru.arrived) return; tru.ride = { t0: performance.now() / 1000, dur: 15 }; sfxHolo(true); } }; S.pick.push(hit); }
   // at the wall: a ledge, white stairs climbing along it, and a door in the sky
   const SG = -1, LX0 = -2, SX0 = 2, NSt = 24, RUN = 0.5, RISE = 0.3, LY = WY + 0.6, SX1 = SX0 + NSt * RUN, TOPY = LY + NSt * RISE, LX1 = SX1 + 3, SD = 1.5, DX = SX1 + 1.6, DW = 1.2, DH = 2.3;
   const stM = new THREE.MeshLambertMaterial({ color: 0xc6d8f2, fog: false, transparent: true, opacity: 0 }), sg = [];
@@ -4318,11 +4319,11 @@ function trumanWorld(EX, ZB, pathMat) {
     fragmentShader: SKY_GLSL + `varying vec3 vW; void main(){
       vec3 v = normalize(vW - cameraPosition), s = skyc(v, cameraPosition);
       vec3 pd = normalize(vec3(vW.x / 260., (vW.y + 30.) / 170., 1.)); vec3 pnt = skyBase(pd) * uDay * .97; // up close: clouds painted on the wall
-      vec2 g = vW.xy / vec2(14., 9.); vec2 f = min(fract(g), 1. - fract(g)); float seam = 1. - smoothstep(0., .012, min(f.x, f.y));
+      vec2 g = vW.xy / vec2(14., 9.); vec2 f = min(fract(g), 1. - fract(g)); float seam = 0.;
       float d = length(vW - cameraPosition), k = smoothstep(110., 30., d);
       gl_FragColor = vec4(mix(s, pnt * (1. - seam * .07), k), 1.); }` });
   { const XL = -1200, XR = 1200, YB = WY, YT = WY + 900, dx0 = SG * DX - DW / 2, dx1 = SG * DX + DW / 2, dy0 = TOPY, dy1 = TOPY + DH; // the wall, with a hole where the door is
-    for (const [x0, x1, y0, y1] of [[XL, dx0, YB, YT], [dx1, XR, YB, YT], [dx0, dx1, YB, dy0], [dx0, dx1, dy1, YT]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), wallM); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, ZW); m.rotation.y = Math.PI; add(m); } }
+    for (const [x0, x1, y0, y1] of [[XL, dx0, YB, YT], [dx1, XR, YB, YT], [dx0, dx1, YB, dy0], [dx0, dx1, dy1, YT]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0, Math.max(1, Math.round((x1 - x0) / 20)), Math.max(1, Math.round((y1 - y0) / 20))), wallM); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, ZW); m.rotation.y = Math.PI; add(m); } }
 
   sg.push(bx(SX0 - LX0, 0.6, SD, SG * (LX0 + SX0) / 2, LY - 0.3, ZW - SD / 2));
   for (let i = 0; i < NSt; i++) { const y = LY + (i + 1) * RISE; sg.push(bx(RUN, RISE, SD, SG * (SX0 + (i + 0.5) * RUN), y - RISE / 2, ZW - SD / 2)); }
@@ -4343,7 +4344,7 @@ function trumanWorld(EX, ZB, pathMat) {
   const fogC = new THREE.Color(), HOR = new THREE.Color(0.55, 0.62, 0.76);
   const mus = new THREE.Sprite(new THREE.SpriteMaterial({ map: museumFar(), transparent: true, depthWrite: false, fog: false })); mus.visible = false; add(mus);
   const MV = new THREE.Vector3(), MT = new THREE.Vector3(0, 4.5, -10);
-  S.anim.push(() => { const D = cam.position.distanceTo(MT); mus.visible = D > 240; if (!mus.visible) return; MV.subVectors(MT, cam.position).normalize(); const R = 300; mus.position.copy(cam.position).addScaledVector(MV, R); const s2 = 50 * R / D; mus.scale.set(s2, s2 / 2, 1); mus.material.opacity = Math.min(1, (D - 240) / 60); });
+  S.anim.push(() => { const D = cam.position.distanceTo(MT); mus.visible = D > 240; if (!mus.visible) return; MV.subVectors(MT, cam.position).normalize(); const R = 300; mus.position.copy(cam.position).addScaledVector(MV, R); const s2 = 30 * R / D; mus.scale.set(s2, s2 / 2, 1); mus.material.opacity = Math.min(1, (D - 240) / 60); });
   const baseFloor = S.floorY;
   S.floorY = (x, z, cy) => {
     if (tru.ride) return WY + 0.12;
@@ -4351,7 +4352,7 @@ function trumanWorld(EX, ZB, pathMat) {
     return baseFloor ? baseFloor(x, z, cy) : 0;
   };
   S.anim.push(t => {
-    const u = tru.ride || tru.arrived ? 1 : Math.max(0, Math.min(1, (P.z - Z0) / (ZP0 + 20 - Z0))), e = u * u * (3 - 2 * u); tru.u = e;
+    const u = tru.ride || tru.arrived ? 1 : Math.max(0, Math.min(1, (P.z - Z0) / (ZP0 + 20 - Z0))), e = Math.pow(u * u * u * (u * (u * 6 - 15) + 10), 1.7); tru.u = e; // a very gentle first light
     U.uDay.value = e; U.uT.value = t; sky.position.copy(cam.position);
     hemi.intensity = e * 0.95; sun.intensity = e * 0.7;
     fogC.setRGB(0, 0, 0).lerp(HOR, e * 0.65); scene.fog.color.copy(fogC); scene.background.copy(fogC).multiplyScalar(0.0); scene.fog.near = 22 + e * 60; scene.fog.far = 80 + e * 260;
@@ -4361,7 +4362,7 @@ function trumanWorld(EX, ZB, pathMat) {
       boat.position.set(Math.sin(t * 0.4) * 0.15, WY + Math.sin(t * 1.2) * 0.06, z); boat.rotation.z = Math.sin(t * 0.9) * 0.03; P.x = boat.position.x; P.z = z - 0.2;
       if (k >= 1) { tru.ride = null; tru.arrived = true; P.x = 0; P.z = ZW - 0.9; P.y = LY; }
     }
-    { const rv = tru.arrived ? 1 : tru.ride ? Math.max(0, Math.min(1, ((t - tru.ride.t0) / tru.ride.dur - 0.72) / 0.28)) : 0; // stairs and door only show as you reach the wall
+    { const rv = tru.arrived ? 1 : tru.ride ? (q => q * q * (3 - 2 * q))(Math.max(0, Math.min(1, ((t - tru.ride.t0) / tru.ride.dur - 0.45) / 0.55))) : 0; // stairs and door only show as you reach the wall
       if (rv !== tru.rv) { tru.rv = rv; const on = rv > 0; stairs.visible = doorP.visible = dbox.visible = on; stM.opacity = dpm.opacity = rv; stM.transparent = dpm.transparent = rv < 1; doorP.children.forEach(c => { if (c.material && c.material !== dpm) { c.material.transparent = true; c.material.opacity = rv; } }); } }
     if (tru.doorOpen) { const k = Math.min(1, (t - tru.door) / 1.6); doorP.rotation.y = -k * k * (3 - 2 * k) * 1.75; }
     if (tru.arrived && !GAME_OVER && P.z > ZW + 0.35) gameOver();
@@ -4384,7 +4385,7 @@ function walkMusic(on) {
 function museumFar() { // the temple, as you'd make it out from the end of the world: a dark front, a lit pediment, the static glowing in its door
   return canvasTex(512, 256, (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    const glow = g.createRadialGradient(w / 2, h * 0.62, 10, w / 2, h * 0.62, w * 0.55); glow.addColorStop(0, 'rgba(150,90,255,.35)'); glow.addColorStop(1, 'rgba(150,90,255,0)'); g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    const glow = g.createRadialGradient(w / 2, h * 0.62, 10, w / 2, h * 0.62, w * 0.55); glow.addColorStop(0, 'rgba(150,90,255,.12)'); glow.addColorStop(1, 'rgba(150,90,255,0)'); g.fillStyle = glow; g.fillRect(0, 0, w, h);
     g.fillStyle = '#2a2050'; g.beginPath(); g.moveTo(w * 0.17, h * 0.42); g.lineTo(w * 0.5, h * 0.16); g.lineTo(w * 0.83, h * 0.42); g.closePath(); g.fill();
     g.strokeStyle = 'rgba(190,160,255,.9)'; g.lineWidth = 3; g.stroke();
     g.fillStyle = '#231b44'; g.fillRect(w * 0.18, h * 0.42, w * 0.64, h * 0.08);
