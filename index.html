@@ -626,8 +626,9 @@ function door(c, n, d) {
     if (sl) sl.intensity = 2.6 + 1.6 * Math.random() * Math.random() + 0.4 * Math.sin(t * 13 + ph0); });
   if (!d.free && !d.flush) { // doorway reveals
     const dm = wallMat(0x24104a, TX.wall, THREE.DoubleSide); // both faces: seen edge-on from inside the doorway too
-    for (const s of [-1, 1]) { const q = P2(s * w / 2, 0.3); plane(0.6, h, dm, q[0], base + h / 2, q[2], ry + Math.PI / 2 * s); }
-    { const q = P2(0, 0.3), top = plane(w + 0.02, 0.62, dm, q[0], base + h, q[2], ry); top.rotation.order = 'YXZ'; top.rotation.x = Math.PI / 2; } // the soffit: no peeking at the sky over the static
+    const RO = d.tunnel ? 0.04 : 0; // in a corridor the reveals tuck just behind its walls, so the two never fight and flicker
+    for (const s of [-1, 1]) { const q = P2(s * (w / 2 + RO), 0.3); plane(0.6, h, dm, q[0], base + h / 2, q[2], ry + Math.PI / 2 * s); }
+    { const q = P2(0, 0.3), top = plane(w + 0.02 + RO * 2, 0.62, dm, q[0], base + h + RO, q[2], ry); top.rotation.order = 'YXZ'; top.rotation.x = Math.PI / 2; } // the soffit: no peeking at the sky over the static
     { const q = P2(0, PD + 0.03); plane(w + 3, h + 2, dm, q[0], base + (h + 2) / 2 - 0.5, q[2], ry); } // and a dark backing behind it, wider than any gap
   }
   const frame = [], solid = [];
@@ -3288,11 +3289,13 @@ function handsVisible() { return PU.built && (PU.rh.visible || PU.zr.visible || 
 // ---------- loading ----------
 let loadDone = 0, loadTotal = 0;
 // images are kept (most recently used first) so a room you come back to, or one fetched ahead of time, starts from memory
+// phones get half-size room sheets (lighter to download and to hold); if one is missing the full one is used
+const mbUrl = url => COARSE && /^(w\/|posters\/atlas|hyf\/stills|teatro\/s\d)/.test(url) ? 'mb/' + url : null;
 const IMGC = new Map(), IMGC_MAX = COARSE ? 16 : 48; window.__IMGC = IMGC;
 function getImg(url) {
   let p = IMGC.get(url);
   if (p) { IMGC.delete(url); IMGC.set(url, p); return p; }
-  p = new Promise(res => { const img = new Image(); img.decoding = 'async'; img.onload = () => res(img); img.onerror = () => { IMGC.delete(url); res(null); }; img.src = url; });
+  p = new Promise(res => { const img = new Image(); img.decoding = 'async'; let alt = mbUrl(url); img.onload = () => res(img); img.onerror = () => { if (alt) { alt = null; img.src = url; return; } IMGC.delete(url); res(null); }; img.src = alt || url; });
   IMGC.set(url, p); while (IMGC.size > IMGC_MAX) IMGC.delete(IMGC.keys().next().value);
   return p;
 }
@@ -3324,7 +3327,8 @@ function showLoad() { $('fadeT').innerHTML = loadTotal ? `cargando <span style="
 function quietTex(url) {
   const viaImg = () => new Promise(res => { const img = new Image(); img.decoding = 'async'; img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => { const t = new THREE.Texture(img); t.anisotropy = MAXANI; t.needsUpdate = true; res(t); }); }; img.onerror = () => res(null); img.src = url; });
   if (!window.createImageBitmap || !window.fetch) return viaImg();
-  return fetch(url).then(r => r.ok ? r.blob() : Promise.reject()).then(b => createImageBitmap(b, { imageOrientation: 'flipY' }))
+  const alt = mbUrl(url);
+  return (alt ? fetch(alt).then(r => r.ok ? r : fetch(url)) : fetch(url)).then(r => r.ok ? r.blob() : Promise.reject()).then(b => createImageBitmap(b, { imageOrientation: 'flipY' }))
     .then(bm => { const t = new THREE.Texture(bm); t.flipY = false; t.anisotropy = MAXANI; t.needsUpdate = true; t.addEventListener('dispose', () => bm.close && bm.close()); return t; })
     .catch(viaImg);
 }
@@ -3388,7 +3392,7 @@ function hyfVideo(b) { // every clip lives in one reel, 10 s each; this keeps a 
   return v;
 }
 function hyfStill(b, g, w, h) { // draw a slide from the stills sheet
-  return getImg(HYF_DIR + 'stills.webp').then(img => { if (!img) return false; const i = HYF_SI[b]; g.drawImage(img, (i % HYF_COLS) * 320, Math.floor(i / HYF_COLS) * 240, 320, 240, 0, 0, w, h); return true; });
+  return getImg(HYF_DIR + 'stills.webp').then(img => { if (!img) return false; const i = HYF_SI[b], cw = img.width / HYF_COLS, ch = cw * 0.75; g.drawImage(img, (i % HYF_COLS) * cw, Math.floor(i / HYF_COLS) * ch, cw, ch, 0, 0, w, h); return true; });
 }
 // a CRT look for the small screens: chunky pixels, scanlines, a soft curve and a dark edge
 function crtMat(tex) {
@@ -3756,6 +3760,7 @@ function dispose(o) {
   if (S) S.recs.forEach(r => r.hi.forEach(mt => { mt.map.dispose(); mt.dispose(); }));
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
+let HALLC = null;
 async function go(id, from) {
   if (busy || GAME_OVER) return; busy = true; if (id !== 'hall') MUSEO_ENTERED = true;
   { let to = id; if (/^(cine|sala)20\d\d$/.test(to)) to = 'cine'; guionLeave(S && S.id, to); }
@@ -3764,13 +3769,17 @@ async function go(id, from) {
   closeLb(); $('map').hidden = true; $('hint').hidden = true;
   $('fade').classList.add('on'); loadDone = loadTotal = 0; showLoad();
   await wait(300);
-  if (S) { scene.remove(S.group); dispose(S.group); }
+  // the entrance with its whole walk out is kept ready once built, so coming back to it is instant (phones rebuilt it slowly)
+  if (S) { scene.remove(S.group); if (S.id === 'hall' && S.truBuilt) { S.bg = scene.background; S.fog = scene.fog; HALLC = S; } else if (S !== HALLC) dispose(S.group); }
   tvStop(); closeVideo(); jukeStop(); walkMusic(false); $('cross').style.visibility = ''; { const ts = document.getElementById('tsub'); if (ts) ts.remove(); }
-  S = { id, group: new THREE.Group(), col: [], seg: [], seg0: [], seg1: [], circ: [], ledge: [], rails: [], railTop: 0, doors: [], pick: [], anim: [], recs: new Map(), room: null, floorY: null, bill: [] };
+  const reuse = id === 'hall' && HALLC && MUSEO_ENTERED;
+  if (reuse) { S = HALLC; scene.add(S.group); scene.background = S.bg; scene.fog = S.fog; $('cross').style.visibility = 'hidden'; if (S.tsub) document.body.appendChild(S.tsub); }
+  else S = { id, group: new THREE.Group(), col: [], seg: [], seg0: [], seg1: [], circ: [], ledge: [], rails: [], railTop: 0, doors: [], pick: [], anim: [], recs: new Map(), room: null, floorY: null, bill: [] };
   P.y = 0; P.air = false; P.vy = 0;
-  scene.add(S.group);
+  if (!reuse) scene.add(S.group);
   let info;
-  if (id === 'hall') info = await buildHall();
+  if (reuse) info = S.info;
+  else if (id === 'hall') info = await buildHall();
   else if (id === 'rotonda') info = await buildRotonda();
   else if (id === 'cine') info = await buildEEC(ROOMS.cine);
   else if (id === 'info') info = await buildInfo();
@@ -3778,6 +3787,7 @@ async function go(id, from) {
   else if (id === 'camarin') info = await buildCamarin();
   else if (id === 'hyf') info = await buildHyf();
   else { const r = ROOMS[id]; info = await (r.kind === 'year' ? buildYear(r) : buildCosta(r)); }
+  S.info = info;
   if (id !== 'hall') S.group.traverse(o => { if (o.isLight) o.intensity *= o.isHemisphereLight ? 1.45 : 1.3; });
   if (id !== 'cine' && PU.built) holdTape(null);
   window.__S = S;
@@ -4263,6 +4273,7 @@ vec3 skyc0(vec3 d, vec3 eye){
 }`;
 function trumanWorld(EX, ZB, pathMat) {
   const { Z0, ZP0, ZP1, ZW, WY } = TRU, tru = S.tru = { u: 0, ride: null, door: 0, doorOpen: false };
+  const MUS_N = S.group.children.length; // everything built so far is the museum itself
   $('cross').style.visibility = 'hidden'; // the walk out needs no crosshair
   const U = { uDay: { value: 0 }, uT: { value: 0 }, uMus: { value: new THREE.Vector3(0, 6, -6) } };
   // the path carries on into the dark, on a low causeway, and turns into a wooden pier
@@ -4359,7 +4370,12 @@ function trumanWorld(EX, ZB, pathMat) {
   const fogC = new THREE.Color(), HOR = new THREE.Color(0.55, 0.62, 0.76);
   const mus = new THREE.Sprite(new THREE.SpriteMaterial({ map: museumFar(), transparent: true, depthWrite: false, fog: false })); mus.visible = false; add(mus);
   const MV = new THREE.Vector3(), MT = new THREE.Vector3(0, 4.5, -10);
-  S.anim.push(() => { const D = cam.position.distanceTo(MT); mus.visible = D > 240; if (!mus.visible) return; MV.subVectors(MT, cam.position).normalize(); const R = 300; mus.position.copy(cam.position).addScaledVector(MV, R); const s2 = 30 * R / D; mus.scale.set(s2, s2 / 2, 1); mus.material.opacity = Math.min(0.85, (D - 240) / 60); });
+  // far out, the real museum (lit, and greyed by the fog) is put away and the dark painted shape stands in for it; it also saves the phone a lot of drawing
+  const musParts = []; for (let i = 0; i < MUS_N; i++) S.group.children[i].traverse(o => { if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && !o.isLight) musParts.push(o); });
+  let musAway = false;
+  S.anim.push(() => { const D = cam.position.distanceTo(MT);
+    const away = D > 175; if (away !== musAway) { musAway = away; for (const o of musParts) { if (away) { o.userData.vis0 = o.visible; o.visible = false; } else o.visible = o.userData.vis0 !== false; } }
+    mus.visible = D > 150; if (!mus.visible) return; MV.subVectors(MT, cam.position).normalize(); const R = 300; mus.position.copy(cam.position).addScaledVector(MV, R); const s2 = 30 * R / D; mus.scale.set(s2, s2 / 2, 1); mus.material.opacity = Math.min(0.85, (D - 150) / 40); });
   const baseFloor = S.floorY;
   S.floorY = (x, z, cy) => {
     if (tru.ride) return WY + 0.12;
@@ -4393,7 +4409,7 @@ function trumanWorld(EX, ZB, pathMat) {
 
   // ---- the speech: subtitles that pop up along the walk, evenly spaced, cyan and magenta in turn ----
   const SUBS = ["Cuatro años, 2023 a 2026, en los que la pasé de más.", "La pasé de más haciendo estas columnas en este programa.", "Compartiendo con todas las personas que pasaron por toda mesa de stream en la que apareció alguna de estas filminas.", "Especialmente ustedes dos, Guiche y Anacleta, en este año tan maravilloso.", "Dos de las personas más talentosas con las que trabajé, pero también dos de las personas más talentosas de este bendito país.", "Y hablando de talento, la técnica. Sin ustedes nadie hubiese visto ninguna filmina o escuchado ningún video.", "Y si nadie hubiese oído, del otro lado, no quedaría nada más que decir."], SUB_BOAT = 'Pero no, porque algunas personas oyeron, y han sido muy amables conmigo.', SUB_TOP = 'Esas personas, si siguen el link o el QR que aparece en el cielo, pueden entrar al museo cuando quieran.', SUB_END = 'Gracias, personas, por estar del otro lado.';
-  const sub = document.createElement('div'); sub.id = 'tsub'; document.body.appendChild(sub);
+  const sub = document.createElement('div'); sub.id = 'tsub'; document.body.appendChild(sub); S.tsub = sub; S.truBuilt = true;
   let subN = 0, subT = 0;
   const say = () => {}; const say0 = (txt, hold) => { sub.textContent = txt; const c = subN++ % 2 ? '#ff2bd6' : '#22f3ff'; sub.style.setProperty('--sc', c); sub.classList.remove('on'); void sub.offsetWidth; sub.classList.add('on'); clearTimeout(subT); if (hold) subT = setTimeout(() => sub.classList.remove('on'), hold); };
   const zS0 = ZB + 1, zS1 = ZP1 - 12, marks = SUBS.map((_, i) => zS0 + i * (zS1 - zS0) / SUBS.length);
@@ -4434,11 +4450,11 @@ function museumFar() { // the temple from the end of the world: a dark shape, a 
   return canvasTex(512, 256, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     const pg = () => { g.beginPath(); g.moveTo(w * 0.2, h * 0.44); g.lineTo(w * 0.5, h * 0.22); g.lineTo(w * 0.8, h * 0.44); g.closePath(); };
-    g.fillStyle = '#100b1e'; pg(); g.fill(); g.strokeStyle = 'rgba(150,120,220,.35)'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#100b1e'; pg(); g.fill(); 
     g.fillStyle = '#0d0918'; g.fillRect(w * 0.21, h * 0.44, w * 0.58, h * 0.4);
     for (let i = 0; i < 6; i++) { const x = w * (0.245 + i * 0.102); g.fillStyle = '#1a1430'; g.fillRect(x - 5, h * 0.5, 10, h * 0.32); }
-    const dg = g.createRadialGradient(w / 2, h * 0.72, 2, w / 2, h * 0.72, 40); dg.addColorStop(0, 'rgba(220,210,255,.85)'); dg.addColorStop(1, 'rgba(160,120,255,0)'); g.fillStyle = dg; g.fillRect(w / 2 - 40, h * 0.6, 80, h * 0.3);
-    g.fillStyle = 'rgba(230,224,255,.9)'; g.fillRect(w * 0.488, h * 0.64, w * 0.024, h * 0.18);
+    const dg = g.createRadialGradient(w / 2, h * 0.72, 2, w / 2, h * 0.72, 40); dg.addColorStop(0, 'rgba(200,180,255,.45)'); dg.addColorStop(1, 'rgba(160,120,255,0)'); g.fillStyle = dg; g.fillRect(w / 2 - 40, h * 0.6, 80, h * 0.3);
+    g.fillStyle = 'rgba(200,190,240,.55)'; g.fillRect(w * 0.488, h * 0.64, w * 0.024, h * 0.18);
     for (const x of [0.4, 0.6]) { g.fillStyle = 'rgba(255,170,90,.8)'; g.fillRect(w * x - 1.5, h * 0.68, 3, 4); }
   });
 }
