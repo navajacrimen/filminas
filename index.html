@@ -3759,7 +3759,7 @@ async function go(id, from) {
   $('fade').classList.add('on'); loadDone = loadTotal = 0; showLoad();
   await wait(300);
   if (S) { scene.remove(S.group); dispose(S.group); }
-  tvStop(); closeVideo(); jukeStop(); walkMusic(false); { const ts = document.getElementById('tsub'); if (ts) ts.remove(); }
+  tvStop(); closeVideo(); jukeStop(); walkMusic(false); $('cross').style.visibility = ''; { const ts = document.getElementById('tsub'); if (ts) ts.remove(); }
   S = { id, group: new THREE.Group(), col: [], seg: [], seg0: [], seg1: [], circ: [], ledge: [], rails: [], railTop: 0, doors: [], pick: [], anim: [], recs: new Map(), room: null, floorY: null, bill: [] };
   P.y = 0; P.air = false; P.vy = 0;
   scene.add(S.group);
@@ -4254,6 +4254,7 @@ vec3 skyc0(vec3 d, vec3 eye){
 }`;
 function trumanWorld(EX, ZB, pathMat) {
   const { Z0, ZP0, ZP1, ZW, WY } = TRU, tru = S.tru = { u: 0, ride: null, door: 0, doorOpen: false };
+  $('cross').style.visibility = 'hidden'; // the walk out needs no crosshair
   const U = { uDay: { value: 0 }, uT: { value: 0 }, uMus: { value: new THREE.Vector3(0, 6, -6) } };
   // the path carries on into the dark, on a low causeway, and turns into a wooden pier
   const extM = new THREE.ShaderMaterial({ uniforms: { time: pathMat.uniforms.time, uDay: U.uDay, zs: { value: ZB + 6 }, ze: { value: ZP0 + 10 } }, extensions: { derivatives: true },
@@ -4306,7 +4307,9 @@ function trumanWorld(EX, ZB, pathMat) {
       gl_FragColor = vec4(c, 1.); }` }));
   sea.position.set(0, WY, 300); add(sea); sea.frustumCulled = false; S.anim.push(() => { sea.position.x = cam.position.x; sea.position.z = Math.min(cam.position.z, ZW - 415); });
   // the boat, waiting at the end of the pier
-  const boat = new THREE.Group(); boat.position.set(0, WY, ZP1 + 1.9); add(boat);
+  const boat = new THREE.Group(); boat.position.set(0, WY, ZP1 + 3.4); add(boat);
+  const rope = (() => { const a = new THREE.Vector3(PW - 0.35, 0.05, ZP1 - 0.1), b = new THREE.Vector3(0.35, WY + 0.75, ZP1 + 1.95), mid = a.clone().add(b).multiplyScalar(0.5); mid.y -= 0.35; const c = new THREE.QuadraticBezierCurve3(a, mid, b); return add(new THREE.Mesh(new THREE.TubeGeometry(c, 16, 0.025, 5), new THREE.MeshLambertMaterial({ color: 0xc8b48a }))); })();
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.35, 8), new THREE.MeshLambertMaterial({ color: 0x3a2a1e }))).position.set(PW - 0.35, 0.15, ZP1 - 0.1); // the bollard
   { const hm = ps1(new THREE.MeshLambertMaterial({ color: 0xe8e2d4, side: THREE.DoubleSide })), wm = ps1(new THREE.MeshLambertMaterial({ map: wood, side: THREE.DoubleSide }));
     const hull = new THREE.CylinderGeometry(0.72, 0.72, 3.0, 14, 1, true, Math.PI / 2, Math.PI); hull.rotateX(Math.PI / 2); hull.rotateZ(Math.PI); hull.scale(1, 0.62, 1); const hb = new THREE.Mesh(hull, hm); hb.position.y = 0.5; boat.add(hb);
     for (const zz of [-1.5, 1.5]) { const cap = new THREE.Mesh(new THREE.CircleGeometry(0.72, 14, Math.PI, Math.PI), hm); cap.scale.y = 0.62; cap.position.set(0, 0.5, zz); boat.add(cap); }
@@ -4338,7 +4341,7 @@ function trumanWorld(EX, ZB, pathMat) {
   { const kn = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshLambertMaterial({ color: 0x7088a8, fog: false })); kn.position.set(DW - 0.15, 1.05, -0.03); doorP.add(kn);
     const ol = []; for (const [w2, h2, x2, y2] of [[DW, 0.02, DW / 2, DH], [0.02, DH, 0, DH / 2], [0.02, DH, DW, DH / 2]]) ol.push(bx(w2, h2, 0.01, x2, y2, -0.006, 0, 0x6f8fb8)); doorP.add(new THREE.Mesh(mergeGeos(ol), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))); }
   const doorSeg = [SG * DX - DW / 2, ZW - 0.05, SG * DX + DW / 2, ZW - 0.05];
-  dpan.userData = { act: () => { if (tru.doorOpen || !tru.arrived) return; tru.doorOpen = true; tru.door = performance.now() / 1000; const i = S.seg.indexOf(doorSeg); if (i >= 0) S.seg.splice(i, 1); sfxHolo(true); } }; S.pick.push(dpan);
+  dpan.userData = { act: () => { if (tru.doorOpen || !tru.arrived) return; tru.doorOpen = true; dbox.visible = true; tru.door = performance.now() / 1000; const i = S.seg.indexOf(doorSeg); if (i >= 0) S.seg.splice(i, 1); sfxHolo(true); } }; S.pick.push(dpan);
   // daylight, coming up as you walk
   const hemi = new THREE.HemisphereLight(0xd6e4ff, 0x3a4a66, 0); add(hemi);
   // a song for the walk: it starts about five seconds down the road, at the jukebox's level (music.mp3 is -12.8 LUFS)
@@ -4361,12 +4364,12 @@ function trumanWorld(EX, ZB, pathMat) {
     fogC.setRGB(0, 0, 0).lerp(HOR, e * 0.65); scene.fog.color.copy(fogC); scene.background.copy(fogC).multiplyScalar(0.0); scene.fog.near = 22 + e * 60; scene.fog.far = 80 + e * 260;
     spark.material.opacity = 1 - e; spark.scale.setScalar(2.6 + 2 * Math.sin(t * 1.3) * 0.1);
     if (tru.ride) { // the crossing: slow out, slow in, a gentle swell
-      const k = Math.min(1, (t - tru.ride.t0) / tru.ride.dur), s = k * k * (3 - 2 * k), z = ZP1 + 1.9 + (ZW - 2.6 - ZP1 - 1.9) * s;
+      const k = Math.min(1, (t - tru.ride.t0) / tru.ride.dur), s = k * k * (3 - 2 * k), z = ZP1 + 3.4 + (ZW - 2.6 - ZP1 - 3.4) * s; rope.visible = false;
       boat.position.set(Math.sin(t * 0.4) * 0.15, WY + Math.sin(t * 1.2) * 0.06, z); boat.rotation.z = Math.sin(t * 0.9) * 0.03; P.x = boat.position.x; P.z = z - 0.2;
-      if (k >= 1) { tru.ride = null; tru.arrived = true; P.x = 0; P.z = ZW - 0.9; P.y = LY; }
+      if (k >= 1) { tru.ride = null; tru.arrived = true; P.x = 0; P.z = ZW - 0.9; P.y = LY; P.yaw = SG > 0 ? -Math.PI / 2 : Math.PI / 2; P.pitch = 0.08; }
     }
-    { const rv = tru.arrived ? 1 : tru.ride ? (q => q * q * (3 - 2 * q))(Math.max(0, Math.min(1, ((t - tru.ride.t0) / tru.ride.dur - 0.45) / 0.55))) : 0; // stairs and door only show as you reach the wall
-      if (rv !== tru.rv) { tru.rv = rv; const on = rv > 0; stairs.visible = doorP.visible = dbox.visible = on; stM.opacity = dpm.opacity = rv; stM.transparent = dpm.transparent = rv < 1; doorP.children.forEach(c => { if (c.material && c.material !== dpm) { c.material.transparent = true; c.material.opacity = rv; } }); } }
+    { const rv = tru.arrived ? 1 : tru.ride ? (q => Math.pow(q * q * q * (q * (q * 6 - 15) + 10), 1.6))(Math.max(0, Math.min(1, ((t - tru.ride.t0) / tru.ride.dur - 0.3) / 0.7))) : 0; // stairs and door only show as you reach the wall
+      if (rv !== tru.rv) { tru.rv = rv; const on = rv > 0; stairs.visible = doorP.visible = on; stM.opacity = dpm.opacity = rv; stM.transparent = dpm.transparent = rv < 1; doorP.children.forEach(c => { if (c.material && c.material !== dpm) { c.material.transparent = true; c.material.opacity = rv; } }); } }
     if (tru.doorOpen) { const k = Math.min(1, (t - tru.door) / 1.6); doorP.rotation.y = -k * k * (3 - 2 * k) * 1.75; }
     if (tru.arrived && !GAME_OVER && P.z > ZW + 0.35) gameOver();
     walkMusic(P.z > WALK.start);
