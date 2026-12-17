@@ -1679,7 +1679,7 @@ addEventListener('keydown', e => {
 // For now the "video" is a one-minute slideshow of random slides from the whole palace, 5 per second.
 // When real videos arrive this becomes a muted looping VideoTexture with the same CRT look.
 // the real videos: one list per TV, played by the channel button; 43 = 4:3, 169 = 16:9 (cropped to 4:3 on the TV, whole when enlarged)
-const VLIST = {"2023":[["1",43],["2",169],["6",43],["6a",169],["8",169],["9",169],["9b",169],["11",169],["17",169],["17b",169],["19",169],["22b",169],["24",169],["27",169]],"2024":[["4",43],["5",169],["5b",43],["7",43],["9",169],["10",169],["12",169],["12b",169],["16",169],["16b",169]],"2025":[["0",43],["1",43],["1b",43],["3",43],["4",43],["5",43],["6",43],["13",43],["15",43]],"costa":[["0",43],["1",43],["4",43],["7",43],["10",43],["13",43]],"2026":[["1",43],["1b",169],["3",169],["3b",43],["3c",43],["4",43],["4c",43],["6",43],["7",43],["10",169],["11",169],["11b",43],["12",169],["13",43],["14",43],["15",43],["jmv_intro",169],["jmv_short",169]]};
+const VLIST = {"2023":[["1",43],["2",169],["6",43],["6a",169],["8",169],["9",169],["9b",169],["11",169],["17",169],["17b",169],["19",169],["22b",169],["24",169],["27",169]],"2024":[["4",43],["5",169],["5b",43],["7",43],["9",169],["10",169],["12",169],["12b",169],["16",169],["16b",169]],"2025":[["0",43],["1",43],["1b",43],["3",43],["4",43],["5",43],["6",43],["13",43],["15",43]],"costa":[["0",43],["1",43],["4",43],["7",43],["10",43],["13",43]],"2026":[["3",169],["3b",43],["3c",43],["4",43],["4c",43],["6",43],["7",43],["1",43],["10",169],["11",169],["11b",43],["12",169],["13",43],["1b",169],["14",43],["15",43],["jmv_intro",169],["jmv_short",169]]};
 const VDIR = 'v/', TVV = { vid: null, key: null, list: null, ch: 0, ok: true };
 window.__TVV = TVV;
 function tvStop() { const v = TVV.vid; if (v) { v.pause(); v.removeAttribute('src'); v.load(); } TVV.vid = null; }
@@ -3413,14 +3413,33 @@ function hyfPlasma(x, y, z) {
   { const bd = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.04, sh + 0.04, 0.05), lam('plasmaBody', { color: 0x0b0a10 })); bd.position.z = 0.025; g.add(bd); }
   const cvs = document.createElement('canvas'); cvs.width = 640; cvs.height = 360; const cg = cvs.getContext('2d'); cg.fillStyle = '#000'; cg.fillRect(0, 0, 640, 360);
   const tex = new THREE.CanvasTexture(cvs); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, fog: false })); scr.position.z = 0.052; g.add(scr);
+  // plasma look: faint RGB cell grid (fades out with distance so it never moirés), a touch of glow and saturation, dark glass edges and a soft reflection
+  const pm = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, t: { value: 0 } }, extensions: { derivatives: true },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D map; uniform float t; varying vec2 vUv;
+      void main(){
+        vec2 u = vUv; vec3 c = texture2D(map, u).rgb;
+        vec3 b = (texture2D(map, u + vec2(.004, 0.)).rgb + texture2D(map, u - vec2(.004, 0.)).rgb + texture2D(map, u + vec2(0., .006)).rgb + texture2D(map, u - vec2(0., .006)).rgb) * .25;
+        c += max(b - .55, 0.) * .35;
+        float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, 1.12);
+        vec2 cell = vec2(200., 112.5) * u; float kx = 1. - smoothstep(.3, .55, fwidth(cell.x * 3.)), ky = 1. - smoothstep(.25, .5, fwidth(cell.y));
+        float sx = fract(cell.x * 3.); vec3 sub = vec3(step(sx, .333), step(.333, sx) * step(sx, .666), step(.666, sx));
+        float gy = smoothstep(.0, .22, fract(cell.y)) * smoothstep(1., .78, fract(cell.y));
+        c *= mix(vec3(1.), .75 + .45 * sub, .45 * kx) * mix(1., .8 + .2 * gy, .55 * ky);
+        vec2 d = u - .5; c *= 1. - .35 * dot(d * vec2(1., 1.6), d * vec2(1., 1.6));
+        c += vec3(.06, .05, .11) * smoothstep(.18, .0, abs(u.y - u.x * .6 - .5));
+        c *= .985 + .015 * sin(t * 50. + u.y * 6.);
+        gl_FragColor = vec4(c, 1.);
+      }` });
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), pm); scr.position.z = 0.052; g.add(scr);
+  S.anim.push(t => { pm.uniforms.t.value = t; });
   const led = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.006), basic(0x22f3ff)); led.position.set(sw / 2 - 0.03, -sh / 2 - 0.012, 0.052); g.add(led);
   const all = []; HYF.forEach(e => hyfList(e).forEach(s => all.push(s[0])));
   // the EVA video on loop, muted; click it to watch it big with sound. Where it isn't hosted, random stills as before
   const pv = document.createElement('video'); pv.muted = true; pv.loop = true; pv.playsInline = true; pv.setAttribute('playsinline', ''); pv.preload = 'auto';
   const vt = new THREE.VideoTexture(pv); vt.minFilter = vt.magFilter = THREE.LinearFilter; vt.generateMipmaps = false;
   let pOn = false;
-  pv.addEventListener('playing', () => { if (pOn) return; pOn = true; scr.material.map = vt; scr.material.needsUpdate = true; });
+  pv.addEventListener('playing', () => { if (pOn) return; pOn = true; pm.uniforms.map.value = vt; });
   pv.addEventListener('error', () => { if (TVV.vid === pv) TVV.vid = null; });
   tvStop(); TVV.vid = pv; TVV.key = 'hyf'; TVV.list = [['eva', 169]]; TVV.ch = 0;
   pv.src = VDIR + 'hyf/eva.mp4'; { const p = pv.play(); if (p && p.catch) p.catch(() => {}); }
