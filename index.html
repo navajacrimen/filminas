@@ -4395,15 +4395,16 @@ function trumanWorld(EX, ZB, pathMat) {
         float bw=mix(.52,${(EX * 2).toFixed(2)},k),bh=mix(.26,.22,k),row=floor(vP.y/bh),off=mod(row,2.)*.5*bw*(1.-k); // planks end edge to edge, symmetric
         float xx=vP.x+bw*.5+off,lx=mod(xx,bw),lz=vP.y-row*bh; vec2 id=vec2(floor(xx/bw),row);
         float m=min(min(lx,bw-lx),min(lz,bh-lz)),aa=fwidth(m)*1.3+.001,gap=smoothstep(.018,.018+aa,m),rim=1.-smoothstep(.018,.07,m);
-        vec2 r=h2(id+3.7);
+        float far=clamp(fwidth(vP.y)*9.-.15,0.,1.);gap=mix(gap,.85,far);rim=mix(rim,.12,far); // far away the seams are thinner than a pixel: fade them to their average, no shimmer while walking
+        vec2 r=mix(h2(id+3.7),vec2(.5),far);
         vec3 cP=mix(vec3(.541,.471,.847),vec3(.353,.29,.69),.3+r.x*.12)*(.95+r.y*.08);
-        vec3 cW=vec3(.70,.54,.39)*(.82+r.x*.3)*(.93+.07*sin(vP.x*9.+r.y*6.));
+        vec3 cW=vec3(.70,.54,.39)*(.82+r.x*.3)*(.93+.07*mix(sin(vP.x*9.+r.y*6.),0.,far));
         float wave=.62+.38*sin(time*1.6+vP.y*.42),side=smoothstep(${EX.toFixed(2)},${(EX - 0.25).toFixed(2)},abs(vP.x));
         vec3 night=cP*side*gap*(.26+rim*.5)*wave*.48;
         vec3 day=mix(cP*.5,cW,k)*mix(.45,1.,gap)*(.3+.75*uDay);
         gl_FragColor=vec4(mix(night,day,clamp(max(k*uDay*1.4,uDay*.85),0.,1.)),1.);
       }` });
-  const ext = new THREE.Mesh(new THREE.PlaneGeometry(EX * 2, ZP1 - ZB + 1).rotateX(-Math.PI / 2), extM); ext.position.set(0, 0.02, (ZB + ZP1) / 2 - 0.5); ext.frustumCulled = false; add(ext);
+  const ext = new THREE.Mesh(new THREE.PlaneGeometry(EX * 2, ZP1 - ZB + 1).rotateX(-Math.PI / 2), extM); ext.position.set(0, 0.03, (ZB + ZP1) / 2 - 0.5); /* a hair above the path it overlaps at the start: no flicker */ ext.frustumCulled = false; add(ext);
   const cw = ps1(new THREE.MeshLambertMaterial({ color: 0x2a2228 }));
   box(EX * 2, 3, ZP1 - 55, cw, 0, -1.52, (55 + ZP1) / 2);
   segCol(-EX, ZB, -EX, ZP0); segCol(EX, ZB, EX, ZP0);
